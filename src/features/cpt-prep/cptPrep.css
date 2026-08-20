@@ -1,0 +1,209 @@
+.prep-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--c-warn-border);
+  background: var(--c-warn-soft);
+  border-radius: var(--r-md);
+}
+
+.prep-notice__icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--c-warn);
+}
+
+.prep-notice__title {
+  font-size: var(--t-body);
+  font-weight: 650;
+  color: var(--c-warn);
+  margin-bottom: var(--s-1);
+}
+
+.prep-notice__body {
+  font-size: var(--t-small);
+  color: var(--c-ink-soft);
+  line-height: 1.6;
+  max-width: 76ch;
+}
+
+/* -------------------------------- Sections -------------------------------- */
+
+.prep-section + .prep-section {
+  margin-top: var(--s-5);
+}
+
+.prep-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--s-2);
+}
+
+.prep-section__title {
+  font-size: var(--t-h3);
+  font-weight: 600;
+}
+
+.prep-section__description {
+  font-size: var(--t-small);
+  color: var(--c-ink-muted);
+  max-width: 70ch;
+  line-height: 1.55;
+  margin-bottom: var(--s-5);
+}
+
+/* -------------------------------- Question -------------------------------- */
+
+.question + .question {
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--c-border);
+}
+
+.question__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-3);
+  flex-wrap: wrap;
+}
+
+.question__index {
+  font-size: var(--t-micro);
+  font-weight: 650;
+  color: var(--c-ink-faint);
+  letter-spacing: 0.06em;
+}
+
+.question__guidance {
+  margin-top: var(--s-4);
+  border-top: 1px solid var(--c-border);
+}
+
+/* The wrapper already draws the top rule — avoid doubling it. */
+.question__guidance .disclosure:first-child {
+  border-top: 0;
+}
+
+.question__guidance-term {
+  font-weight: 600;
+  color: var(--c-ink);
+  display: block;
+  margin-bottom: 2px;
+}
+
+.question__guidance-item + .question__guidance-item {
+  margin-top: var(--s-3);
+}
+
+/* Wraps rather than overflowing — the suggestion text can be long. */
+.question__use-prefill {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  max-width: 100%;
+  margin-top: var(--s-1);
+  padding: var(--s-2) 0;
+  border: 0;
+  background: none;
+  color: var(--c-brand);
+  font-size: var(--t-small);
+  font-weight: 550;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.question__use-prefill:hover {
+  color: var(--c-brand-hover);
+  text-decoration: underline;
+}
+
+.question__use-prefill-icon {
+  flex: none;
+  margin-top: 4px;
+}
+
+.question__confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--c-brand-soft);
+  border: 1px solid var(--c-brand-border);
+  font-size: var(--t-small);
+  color: var(--c-ink-soft);
+  line-height: 1.55;
+}
+
+.question__confirm-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--c-brand);
+}
+
+.question__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  font-size: var(--t-small);
+  color: var(--c-ink-muted);
+  cursor: pointer;
+}
+
+.question__flag input {
+  accent-color: var(--c-brand);
+  margin: 0;
+}
+
+/* -------------------------------- Progress -------------------------------- */
+
+.prep-progress {
+  position: sticky;
+  top: 76px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  margin-bottom: var(--s-5);
+}
+
+.prep-progress__label {
+  font-size: var(--t-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.prep-progress__meter {
+  flex: 1;
+}
+
+.prep-progress__count {
+  font-size: var(--t-small);
+  color: var(--c-ink-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .prep-progress {
+    position: static;
+  }
+  .prep-progress__label {
+    display: none;
+  }
+}

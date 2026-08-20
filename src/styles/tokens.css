@@ -1,0 +1,73 @@
+:root {
+  /* Neutrals — warm, low-chroma */
+  --c-canvas: #faf9f7;
+  --c-surface: #ffffff;
+  --c-surface-sunken: #f4f2ef;
+  --c-border: #e5e2dc;
+  --c-border-strong: #d3cfc7;
+  --c-ink: #17181a;
+  --c-ink-soft: #3d4046;
+  --c-ink-muted: #63656b;
+  --c-ink-faint: #8a8b90;
+
+  /* Brand — deep slate blue */
+  --c-brand: #1f3a5f;
+  --c-brand-hover: #16293f;
+  --c-brand-soft: #eef2f7;
+  --c-brand-border: #c8d4e2;
+
+  /* Status */
+  --c-ok: #1c6b4d;
+  --c-ok-soft: #eaf3ef;
+  --c-ok-border: #bcd9cb;
+
+  --c-warn: #8a5a08;
+  --c-warn-soft: #fbf2e3;
+  --c-warn-border: #e8d5ac;
+
+  --c-risk: #9a2f24;
+  --c-risk-soft: #fbeeec;
+  --c-risk-border: #e9c6c0;
+
+  --c-accent: #8a5a08;
+
+  /* Focus */
+  --c-focus: #2f6fd0;
+
+  /* Typography */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', 'Menlo', monospace;
+
+  --t-display: 3.25rem;
+  --t-h1: 2.125rem;
+  --t-h2: 1.375rem;
+  --t-h3: 1.0625rem;
+  --t-body: 0.9375rem;
+  --t-small: 0.8125rem;
+  --t-micro: 0.75rem;
+
+  /* Spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+
+  /* Radii */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  /* Elevation — deliberately minimal */
+  --shadow-sm: 0 1px 2px rgba(23, 24, 26, 0.05);
+  --shadow-md: 0 4px 16px rgba(23, 24, 26, 0.06);
+
+  --container: 1080px;
+  --container-narrow: 760px;
+}

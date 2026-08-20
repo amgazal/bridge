@@ -1,0 +1,191 @@
+.hero {
+  padding-block: var(--s-9) var(--s-8);
+}
+
+.hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0.25rem 0.6875rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  font-size: var(--t-micro);
+  font-weight: 550;
+  color: var(--c-ink-muted);
+  margin-bottom: var(--s-5);
+}
+
+.hero__title {
+  font-size: var(--t-display);
+  line-height: 1.05;
+  letter-spacing: -0.032em;
+  max-width: 16ch;
+}
+
+/* The payoff word carries the emphasis, not the question. */
+.hero__title em {
+  font-style: normal;
+  color: var(--c-brand);
+}
+
+.hero__body {
+  margin-top: var(--s-5);
+  max-width: 54ch;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--c-ink-soft);
+}
+
+.hero__actions {
+  margin-top: var(--s-6);
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.hero__note {
+  font-size: var(--t-small);
+  color: var(--c-ink-faint);
+}
+
+/* ------------------------------- Three steps ------------------------------ */
+
+.phases {
+  border-top: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+
+.phases__inner {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.phase {
+  padding: var(--s-6) var(--s-5);
+  border-left: 1px solid var(--c-border);
+}
+
+.phase:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.phase:last-child {
+  padding-right: 0;
+}
+
+.phase__index {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-micro);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-brand);
+  margin-bottom: var(--s-3);
+}
+
+.phase__title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  margin-bottom: var(--s-2);
+}
+
+.phase__body {
+  font-size: var(--t-small);
+  color: var(--c-ink-muted);
+  line-height: 1.6;
+  max-width: 34ch;
+}
+
+@media (max-width: 860px) {
+  .phases__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phase {
+    border-left: 0;
+    border-top: 1px solid var(--c-border);
+    padding-inline: 0;
+    padding-block: var(--s-5);
+  }
+  .phase:first-child {
+    border-top: 0;
+  }
+}
+
+/* -------------------------------- Value row ------------------------------- */
+
+.value {
+  padding-block: var(--s-8);
+}
+
+.value__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+
+.value__item {
+  padding: var(--s-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+.value__item h3 {
+  margin-bottom: var(--s-2);
+}
+
+.value__item p {
+  font-size: var(--t-small);
+  color: var(--c-ink-muted);
+  line-height: 1.6;
+}
+
+.value__icon {
+  color: var(--c-brand);
+  margin-bottom: var(--s-4);
+}
+
+@media (max-width: 860px) {
+  .value__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --------------------------------- Closing -------------------------------- */
+
+.closing {
+  padding-block: var(--s-7) var(--s-9);
+}
+
+.closing__card {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  padding: var(--s-7);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-6);
+  flex-wrap: wrap;
+}
+
+.closing__card h2 {
+  margin-bottom: var(--s-2);
+}
+
+@media (max-width: 720px) {
+  .hero {
+    padding-block: var(--s-7) var(--s-6);
+  }
+  .closing__card {
+    padding: var(--s-5);
+  }
+}
