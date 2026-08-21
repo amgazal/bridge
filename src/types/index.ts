@@ -85,9 +85,14 @@ export interface OfferCheckResult {
   /** Text pulled from the document that triggered the result, if any. */
   evidence: string | null;
   note: string;
+  /** Result-specific fix. Falls back to the definition's generic guidance. */
+  actionNeeded?: string | null;
 }
 
 export type ReadinessBand = 'ready' | 'almost' | 'needs-work';
+
+/** Which engine produced a result — surfaced in the UI, never inferred. */
+export type AnalysisSource = 'claude' | 'local';
 
 export interface OfferLetterAnalysis {
   score: number;
@@ -98,6 +103,15 @@ export interface OfferLetterAnalysis {
   missingCount: number;
   /** Cross-checks against what the student typed into Bridge. */
   consistencyNotes: string[];
+  source: AnalysisSource;
+  /** Model id when `source` is `claude`. */
+  model?: string;
+  /** Why the local checker ran instead of Claude. */
+  fallbackReason?: string;
+  /** Model-written overview. Only present for `claude` results. */
+  summary?: string;
+  /** The single strongest next action. Only present for `claude` results. */
+  nextAction?: string;
 }
 
 export interface OfferLetterState {

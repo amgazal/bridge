@@ -404,7 +404,7 @@ const RULES: Record<OfferCheckId, Rule> = {
 
 /* ------------------------------ Consistency ------------------------------ */
 
-function buildConsistencyNotes(text: string, internship: InternshipInfo): string[] {
+export function buildConsistencyNotes(text: string, internship: InternshipInfo): string[] {
   const notes: string[] = [];
   const haystack = text.toLowerCase();
 
@@ -487,5 +487,6 @@ export function analyzeOfferLetter(
     unclearCount: checks.filter((c) => c.status === 'unclear').length,
     missingCount: checks.filter((c) => c.status === 'missing').length,
     consistencyNotes: compareWithEnteredDetails ? buildConsistencyNotes(text, internship) : [],
+    source: 'local',
   };
 }

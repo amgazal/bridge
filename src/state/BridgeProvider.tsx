@@ -6,10 +6,24 @@ import type { WorkflowId } from '../workflows/types';
 import { BridgeContext, type BridgeContextValue } from './BridgeContext';
 import { INITIAL_STATE, hydrate } from './initialState';
 
-const STORAGE_KEY = 'state.v2';
+/** The schema version lives inside the payload; this key is stable. */
+const STORAGE_KEY = 'state';
+
+/** Earlier builds keyed storage by version. Read them once so data survives. */
+const LEGACY_KEYS = ['state.v2'];
+
+function readPersisted(): unknown {
+  const current = readStorage<unknown>(STORAGE_KEY, null);
+  if (current) return current;
+  for (const key of LEGACY_KEYS) {
+    const legacy = readStorage<unknown>(key, null);
+    if (legacy) return legacy;
+  }
+  return null;
+}
 
 export function BridgeProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<BridgeState>(() => hydrate(readStorage(STORAGE_KEY, null)));
+  const [state, setState] = useState<BridgeState>(() => hydrate(readPersisted()));
 
   // Skip the write on mount so a fresh visit does not immediately create a key.
   const isFirstRender = useRef(true);

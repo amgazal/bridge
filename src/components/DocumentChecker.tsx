@@ -1,6 +1,6 @@
 import { Badge } from './Badge';
 import { CheckStatusBadge } from './Badge';
-import { AlertIcon } from './Icon';
+import { AlertIcon, InfoIcon, SparkIcon } from './Icon';
 import { ScoreDial } from './ScoreDial';
 import { BAND_LABEL, BAND_SUMMARY } from '../data/readiness';
 import type { OfferCheckDefinition, OfferLetterAnalysis } from '../types';
@@ -8,6 +8,24 @@ import type { OfferCheckDefinition, OfferLetterAnalysis } from '../types';
 interface DocumentCheckerProps {
   analysis: OfferLetterAnalysis;
   definitions: OfferCheckDefinition[];
+}
+
+/** Says plainly which engine produced the result on screen. */
+function SourceBadge({ analysis }: { analysis: OfferLetterAnalysis }) {
+  if (analysis.source === 'claude') {
+    return (
+      <span className="analysis-source analysis-source--ai">
+        <SparkIcon size={12} />
+        Analyzed with Claude
+      </span>
+    );
+  }
+  return (
+    <span className="analysis-source">
+      <InfoIcon size={12} />
+      Basic local analysis
+    </span>
+  );
 }
 
 /**
@@ -21,8 +39,17 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
       <div className="readiness">
         <ScoreDial score={analysis.score} band={analysis.band} />
         <div className="readiness__text">
-          <p className="readiness__band">{BAND_LABEL[analysis.band]}</p>
-          <p className="readiness__summary">{BAND_SUMMARY[analysis.band]}</p>
+          <div className="readiness__head">
+            <p className="readiness__band">{BAND_LABEL[analysis.band]}</p>
+            <SourceBadge analysis={analysis} />
+          </div>
+          <p className="readiness__summary">{analysis.summary ?? BAND_SUMMARY[analysis.band]}</p>
+          {analysis.fallbackReason ? (
+            <p className="readiness__fallback">
+              {analysis.fallbackReason} Bridge used its built-in rule-based checker instead — the
+              seven checks below still ran.
+            </p>
+          ) : null}
           <div className="readiness__counts">
             <Badge tone="ok" dot>
               {analysis.presentCount} present
@@ -40,6 +67,13 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
           </div>
         </div>
       </div>
+
+      {analysis.nextAction ? (
+        <div className="strongest-action">
+          <p className="strongest-action__label">Strongest next action</p>
+          <p className="strongest-action__text">{analysis.nextAction}</p>
+        </div>
+      ) : null}
 
       {analysis.consistencyNotes.length > 0 ? (
         <div className="consistency">
@@ -76,7 +110,7 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
 
               {needsWork ? (
                 <p className="check__fix">
-                  <strong>What to do:</strong> {definition.howToFix}
+                  <strong>What to do:</strong> {result.actionNeeded ?? definition.howToFix}
                   <br />
                   <span className="muted">{definition.whyItMatters}</span>
                 </p>
