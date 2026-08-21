@@ -1,15 +1,10 @@
 import { createContext } from 'react';
-import type {
-  BridgeState,
-  InternshipInfo,
-  OfferLetterAnalysis,
-  SituationId,
-  StudentProfile,
-} from '../types';
+import type { BridgeState, InternshipInfo, OfferLetterAnalysis, StudentProfile } from '../types';
+import type { WorkflowId } from '../workflows/types';
 
 export interface BridgeContextValue {
   state: BridgeState;
-  setSituation: (situation: SituationId) => void;
+  setActiveWorkflow: (workflow: WorkflowId) => void;
   saveProfile: (profile: StudentProfile) => void;
   saveInternship: (internship: InternshipInfo) => void;
   saveOfferLetter: (input: {
@@ -21,6 +16,8 @@ export interface BridgeContextValue {
   setWorksheetAnswer: (questionId: string, value: string) => void;
   toggleAdviserFlag: (questionId: string) => void;
   setReviewedRequirements: (reviewed: boolean) => void;
+  /** Loads the fictional demo student and employer. */
+  startDemo: () => void;
   resetAll: () => void;
 }
 

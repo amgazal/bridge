@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { CheckStatus, StageStatus } from '../types';
+import type { CheckStatus } from '../types';
 
 export type BadgeTone = 'neutral' | 'ok' | 'warn' | 'risk' | 'brand';
 
@@ -36,22 +36,4 @@ export function CheckStatusBadge({ status }: { status: CheckStatus }) {
       {CHECK_LABEL[status]}
     </Badge>
   );
-}
-
-const STAGE_TONE: Record<StageStatus, BadgeTone> = {
-  complete: 'ok',
-  current: 'brand',
-  upcoming: 'neutral',
-  'needs-attention': 'warn',
-};
-
-const STAGE_LABEL: Record<StageStatus, string> = {
-  complete: 'Completed',
-  current: 'Current',
-  upcoming: 'Upcoming',
-  'needs-attention': 'Needs attention',
-};
-
-export function StageStatusBadge({ status }: { status: StageStatus }) {
-  return <Badge tone={STAGE_TONE[status]}>{STAGE_LABEL[status]}</Badge>;
 }

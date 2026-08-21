@@ -2,18 +2,16 @@
 
 **From “What am I supposed to do?” to “Done.”**
 
-Bridge is an action navigator for international college students. It helps a student go from not
-knowing what the process is, to understanding it, preparing what they need, and knowing their exact
-next action.
-
-Phase 1 covers one journey end to end: **a Cornell F-1 student who has just received their first
-U.S. internship offer and needs to understand and prepare for CPT.**
+Bridge is a personalized action navigator for international college students. It turns fragmented,
+unexplained university, employment, immigration-adjacent, financial, and travel processes into clear
+personalized journeys: understand the process, prepare what you need, complete the steps you
+control, and always know what comes next.
 
 > Bridge helps you prepare. Your university or international student adviser makes the official
 > determination.
 
-Bridge does not grant CPT, determine legal eligibility, authorize employment, submit anything to
-Cornell, or replace an international student adviser.
+Bridge does not authorize employment, grant CPT or OPT, determine immigration status, provide legal
+advice, prepare or submit tax returns, replace university staff, or file government forms.
 
 ## Running it
 
@@ -32,54 +30,94 @@ Then open **http://localhost:5173**.
 | `npm run lint` | oxlint |
 | `npm run preview` | Serve the production build locally |
 
-## Demo path (about two minutes)
+## Journeys
 
-1. **Landing** → *Get started*
-2. **Situation** → *I received an internship offer* (the other three are marked Coming soon)
-3. **Profile** → prefilled with Cornell University and F-1; add degree, major, year, semesters, graduation
-4. **Internship** → employer, role, U.S. address, dates, hours, description, offer letter received
-5. **Pathway** → the eight-stage journey with one *Your next action* card pinned at the top
-6. **Offer letter** → *Try demo offer letter*. The sample is deliberately missing the employer's
-   U.S. street address, so it scores **83%** and produces a real action to talk through
-7. **CPT prep** → eleven questions with *What does this mean? / Why is this needed? / Where do I
-   find this? / Does someone at Cornell need to confirm this?* on every one
-8. **Dashboard** → every status in one view, plus the single strongest next action
+Journeys live in a registry, grouped into four categories. Adding one means adding a
+`WorkflowDefinition` — not new pages.
 
-## Phase 1 scope
+| Journey | Category | Status |
+| --- | --- | --- |
+| I received an internship offer (CPT) | Work & career | **Available** — built end to end |
+| I’m starting an on-campus job | Work & career | Preview |
+| I’m preparing for OPT | Work & career | Preview |
+| I’m preparing for graduation | Work & career | Coming soon |
+| I’m traveling internationally | Travel & status | Coming soon |
+| I need to update an immigration document | Travel & status | Coming soon |
+| I’m filing U.S. taxes for the first time | Money & taxes | Coming soon |
+| I need help understanding a tax document | Money & taxes | Coming soon |
+| I’m considering changing my enrollment | College life | Coming soon |
+| I’m taking a leave of absence | College life | Coming soon |
+| I need help navigating a university process | College life | Coming soon |
 
-No Anthropic API. All analysis is deterministic and runs in the browser:
+**Available** journeys are interactive, with a live engine and tools. **Preview** journeys have a
+real pathway, authorities, requirements, and trust model, but no tooling — they are labelled as
+previews everywhere they appear. **Coming soon** journeys are catalogued only.
 
-- **Offer letter checker** — rule-based text analysis (`src/utils/offerLetterAnalyzer.ts`). Six
-  checks, each returning `present` / `unclear` / `missing` with the evidence that triggered it, a
-  weighted readiness score, and a cross-check against what the student entered into Bridge.
-- **Pathway** — derived from state in `src/utils/pathway.ts`.
-- **Next action** — an ordered rule set in `src/utils/nextAction.ts`. The pathway's "current" stage
-  is derived from the same source, so the journey and the next-action card can never disagree.
+## Trust model
 
-State persists to `localStorage` under `bridge.state.v1`. *Clear my data* in the footer resets it.
+Every piece of information falls into exactly one of three states, rendered by a single
+`TrustBadge` component so the distinction is never ambiguous:
 
-## Structure
+- **You provided** — information the student entered.
+- **Bridge checked** — Bridge inspected, organized, or compared it against a known requirement.
+  Never an official determination.
+- **Authority confirms** — a university, adviser, employer, government agency, or tax professional
+  decides. Shown as “Cornell confirms”, “USCIS confirms”, and so on where the authority is known.
+
+## Demo (about two minutes)
+
+1. **Landing** → *Try the demo*. Seeds a fictional student (Amara Okonkwo) and employer.
+2. Lands on **Journeys** — 11 journeys across 4 categories. This is the first thing you see, so it
+   is immediately clear CPT is one example, not the product.
+3. Open a **preview** (on-campus job or OPT) to show the engine generalizes.
+4. Open **I received an internship offer** → the CPT pathway, prefilled.
+5. **Offer letter** → *Try demo offer letter*. Deliberately missing the employer street address, so
+   it scores **86%** (6 of 7 present) and produces a real action.
+6. **Worksheet** → 11 questions, each with one *Need help?* panel.
+7. **Dashboard** → next action, current journey, progress, blockers, what Bridge checked, what an
+   authority must confirm.
+
+## Architecture
 
 ```
 src/
-  components/          Reusable UI kit — Button, Card, Form, Badge, Disclosure, ScoreDial…
+  workflows/
+    types.ts           WorkflowDefinition, Stage, Requirement, Authority, Source, TrustLevel…
+    registry.ts        The catalog, categories, and lookup helpers
+    cpt/               definition · engine · worksheet · progress
+    campus-job/        preview definition
+    opt/               preview definition
+  components/          WorkflowCard · Pathway · NextAction · TrustBadge · SourceReference
+                       GuidedForm · HelpDrawer · DocumentChecker · AppShell · form primitives
   features/
-    landing/           Landing page
-    onboarding/        Situation selection, student profile, shared setup steps
-    internship/        Internship information
-    pathway/           Journey view, stage items, next-action card
-    offer-checker/     Paste-and-check interface
-    cpt-prep/          Preparation worksheet
-    dashboard/         Status overview
-  data/                Static content — situations, stages, worksheet, checks, demo letter
-  hooks/               useBridge, useFormState
-  state/               Context, provider, initial state and hydration
-  types/               Shared domain types
-  utils/               Analysis engines, validation, progress, formatting, storage
-  styles/              Design tokens and base styles
+    landing/ journeys/ onboarding/ internship/ pathway/ offer-checker/ cpt-prep/ dashboard/
+  state/               Context, provider, versioned state + hydration
+  hooks/               useBridge · useActiveWorkflow · useFormState
+  data/                Offer-check definitions, demo scenario, demo letter, options
+  utils/               Deterministic analyzer, validation, formatting, storage
+  styles/              Design tokens, base, workflow components
 ```
+
+A `WorkflowDefinition` describes id, title, category, availability, stages, the responsible party
+per stage, requirements, authorities, sources, tools, and whether human confirmation is required.
+Interactive journeys add a `WorkflowEngine` (pathway, next action, progress, blockers, what Bridge
+checked, what an authority confirms). Preview journeys ship a static `preview` instead, and the same
+components render both.
+
+State is namespaced per journey (`state.cpt`) so future journeys have somewhere to live. It persists
+to `localStorage` under `bridge.state.v2`.
+
+## Phase 1.5 scope
+
+No Anthropic API, no endpoints, no API key. All analysis is deterministic and runs in the browser:
+
+- **Offer letter checker** — rule-based text analysis over seven checks (employer document, start
+  date, end date, hours, duties, U.S. address, signature), each returning present / unclear /
+  missing with the evidence that triggered it, plus cross-checks against what the student entered.
+- **Pathway and next action** — derived from the same rule set, so the journey and the next-action
+  card cannot disagree.
 
 ## Privacy
 
-Bridge never asks for a passport number, SSN, SEVIS ID, or any other sensitive identifier — none of
-them are needed to prepare for CPT. Everything entered stays in the browser; nothing is uploaded.
+Bridge never asks for a passport number, SSN, SEVIS ID, or any other sensitive identifier.
+Everything entered stays in the browser; nothing is uploaded.

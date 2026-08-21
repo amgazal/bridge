@@ -24,6 +24,19 @@
   border-left-color: var(--c-ok);
 }
 
+.next-action__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.next-action__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--s-2);
+}
+
 .next-action__label {
   display: inline-flex;
   align-items: center;
@@ -33,7 +46,6 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--c-brand);
-  margin-bottom: var(--s-2);
 }
 
 .next-action--waiting .next-action__label {
@@ -257,6 +269,14 @@
   margin-top: var(--s-2);
   max-width: 68ch;
   line-height: 1.55;
+}
+
+.stage__authority {
+  font-size: var(--t-small);
+  color: var(--c-warn);
+  margin-top: var(--s-2);
+  max-width: 68ch;
+  line-height: 1.5;
 }
 
 .stage__detail {

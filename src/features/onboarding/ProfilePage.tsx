@@ -122,7 +122,7 @@ export function ProfilePage() {
           </div>
 
           <FormActions>
-            <LinkButton to="/start" variant="ghost">
+            <LinkButton to="/journeys" variant="ghost">
               Back
             </LinkButton>
             <Button type="submit" withArrow>

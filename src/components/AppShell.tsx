@@ -1,46 +1,88 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useBridge } from '../hooks/useBridge';
-import { getNextAction } from '../utils/nextAction';
+import { useActiveWorkflow } from '../hooks/useActiveWorkflow';
+import { getCategory } from '../workflows/registry';
 import { BrandLink } from './BrandMark';
 import { Button } from './Button';
 import { TRUST_STATEMENT } from './TrustNote';
 
-const NAV_ITEMS = [
-  { to: '/pathway', label: 'Pathway' },
-  { to: '/offer-letter', label: 'Offer letter' },
-  { to: '/cpt-prep', label: 'CPT prep' },
-  { to: '/dashboard', label: 'Dashboard' },
-];
+/** Journey-aware navigation: shared destinations plus the journey's own tools. */
+function useNavItems() {
+  const { workflow, isActive } = useActiveWorkflow();
+
+  if (!isActive) {
+    return [{ to: '/journeys', label: 'Journeys' }];
+  }
+
+  return [
+    { to: '/pathway', label: 'Pathway' },
+    ...workflow.tools.map((tool) => ({ to: tool.to, label: tool.navLabel })),
+    { to: '/dashboard', label: 'Dashboard' },
+  ];
+}
+
+export function DemoBanner() {
+  const { state, resetAll } = useBridge();
+  if (!state.demoMode) return null;
+
+  return (
+    <div className="demo-banner">
+      <div className="container demo-banner__inner">
+        <p className="demo-banner__text">
+          <strong>Demo mode.</strong> Fictional student and employer. Bridge supports many
+          journeys — this one is the most complete.
+        </p>
+        <button type="button" className="demo-banner__exit" onClick={resetAll}>
+          Exit demo
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function Masthead({ showNav = true }: { showNav?: boolean }) {
   const { state } = useBridge();
-  const nextAction = getNextAction(state);
+  const { workflow, isActive } = useActiveWorkflow();
+  const navItems = useNavItems();
+  const category = getCategory(workflow.categoryId);
 
   return (
-    <header className="masthead">
-      <div className="container masthead__inner">
-        <BrandLink to={state.profile.major ? '/dashboard' : '/'} />
+    <>
+      <DemoBanner />
+      <header className="masthead">
+        <div className="container masthead__inner">
+          <BrandLink to={state.activeWorkflow ? '/dashboard' : '/'} />
 
-        {showNav ? (
-          <nav className="nav" aria-label="Main">
-            {NAV_ITEMS.map((item) => (
-              <NavLink key={item.to} to={item.to} className="nav__link">
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        ) : null}
-
-        <div className="masthead__actions">
           {showNav ? (
-            <span className="masthead__status">Next: {nextAction.title}</span>
-          ) : (
-            <span className="masthead__status">CPT · Cornell University</span>
-          )}
+            <nav className="nav" aria-label="Main">
+              {navItems.map((item) => (
+                <NavLink key={item.to} to={item.to} className="nav__link">
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+          ) : null}
+
+          <div className="masthead__actions">
+            {showNav && isActive ? (
+              <Link to="/journeys" className="journey-chip">
+                <span className="journey-chip__path">
+                  {category?.title ?? 'Journey'}
+                  <span aria-hidden="true"> › </span>
+                </span>
+                <span className="journey-chip__name">{workflow.navTitle}</span>
+                <span className="journey-chip__change">Change</span>
+              </Link>
+            ) : (
+              <Link to="/journeys" className="nav__link">
+                Browse journeys
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }
 
@@ -53,11 +95,12 @@ export function Footer() {
         <p className="footer__disclaimer">
           <strong style={{ color: 'var(--c-ink-soft)' }}>{TRUST_STATEMENT}</strong>
           <br />
-          Bridge does not grant CPT, determine legal eligibility, authorize employment, or submit
-          anything to Cornell.
+          Bridge does not authorize employment, grant CPT or OPT, determine immigration status,
+          provide legal advice, prepare or submit tax returns, replace university staff, or file
+          government forms.
         </p>
         <div className="footer__meta">
-          <p>Bridge — Phase 1 prototype</p>
+          <p>Bridge — Phase 1.5 prototype</p>
           <p>Your answers are stored only in this browser.</p>
           <Button
             variant="ghost"
@@ -94,11 +137,13 @@ interface PageHeaderProps {
   title: string;
   intro?: ReactNode;
   aside?: ReactNode;
+  breadcrumb?: ReactNode;
 }
 
-export function PageHeader({ eyebrow, title, intro, aside }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, intro, aside, breadcrumb }: PageHeaderProps) {
   return (
     <div className="page-header">
+      {breadcrumb ? <div className="page-header__breadcrumb">{breadcrumb}</div> : null}
       <div className="page-header__top">
         <div>
           <p className="eyebrow">{eyebrow}</p>
@@ -108,5 +153,21 @@ export function PageHeader({ eyebrow, title, intro, aside }: PageHeaderProps) {
       </div>
       {intro ? <div className="page-header__intro lede">{intro}</div> : null}
     </div>
+  );
+}
+
+/** "Bridge › Work & career › Internship / CPT" */
+export function WorkflowBreadcrumb() {
+  const { workflow } = useActiveWorkflow();
+  const category = getCategory(workflow.categoryId);
+
+  return (
+    <nav className="breadcrumb" aria-label="Breadcrumb">
+      <Link to="/">Bridge</Link>
+      <span aria-hidden="true">›</span>
+      <Link to="/journeys">{category?.title}</Link>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{workflow.navTitle}</span>
+    </nav>
   );
 }

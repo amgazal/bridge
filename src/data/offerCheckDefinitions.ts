@@ -2,6 +2,16 @@ import type { OfferCheckDefinition, OfferCheckId } from '../types';
 
 export const OFFER_CHECKS: OfferCheckDefinition[] = [
   {
+    id: 'employer-document',
+    label: 'Identifiable employer document',
+    askLabel: 'company letterhead',
+    whyItMatters:
+      'The letter has to be recognizable as coming from the employer — letterhead, the company name, and contact details — not an informal email body.',
+    howToFix:
+      'Ask for the offer on company letterhead, with the employer’s full legal name and address in the header.',
+    critical: true,
+  },
+  {
     id: 'start-date',
     label: 'Internship start date',
     whyItMatters:

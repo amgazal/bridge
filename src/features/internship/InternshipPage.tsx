@@ -27,7 +27,7 @@ export function InternshipPage() {
   const navigate = useNavigate();
 
   const validate = useCallback((values: InternshipInfo) => validateInternship(values), []);
-  const { values, errors, setField, submit } = useFormState(state.internship, validate);
+  const { values, errors, setField, submit } = useFormState(state.cpt.internship, validate);
 
   const noOfferLetter = values.offerLetterReceived === 'no';
 

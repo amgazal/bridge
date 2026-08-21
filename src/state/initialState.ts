@@ -1,6 +1,13 @@
-import type { BridgeState, InternshipInfo, OfferLetterState, StudentProfile } from '../types';
+import type {
+  BridgeState,
+  CptWorkflowState,
+  InternshipInfo,
+  OfferLetterState,
+  StudentProfile,
+} from '../types';
 
-export const STATE_VERSION = 1;
+/** Bumped when the persisted shape changes; older state is discarded. */
+export const STATE_VERSION = 2;
 
 export const EMPTY_PROFILE: StudentProfile = {
   university: 'Cornell University',
@@ -33,10 +40,7 @@ export const EMPTY_OFFER_LETTER: OfferLetterState = {
   usedDemoLetter: false,
 };
 
-export const INITIAL_STATE: BridgeState = {
-  version: STATE_VERSION,
-  situation: null,
-  profile: EMPTY_PROFILE,
+export const EMPTY_CPT: CptWorkflowState = {
   internship: EMPTY_INTERNSHIP,
   offerLetter: EMPTY_OFFER_LETTER,
   worksheet: {},
@@ -44,9 +48,17 @@ export const INITIAL_STATE: BridgeState = {
   flaggedForAdviser: [],
 };
 
+export const INITIAL_STATE: BridgeState = {
+  version: STATE_VERSION,
+  activeWorkflow: null,
+  demoMode: false,
+  profile: EMPTY_PROFILE,
+  cpt: EMPTY_CPT,
+};
+
 /**
- * Merges persisted state over the defaults so a state shape added in a later
- * build does not break a student who already has data in localStorage.
+ * Merges persisted state over the defaults so a field added in a later build
+ * does not break a student who already has data in localStorage.
  */
 export function hydrate(stored: unknown): BridgeState {
   if (!stored || typeof stored !== 'object') return INITIAL_STATE;
@@ -57,9 +69,15 @@ export function hydrate(stored: unknown): BridgeState {
     ...INITIAL_STATE,
     ...partial,
     profile: { ...EMPTY_PROFILE, ...partial.profile },
-    internship: { ...EMPTY_INTERNSHIP, ...partial.internship },
-    offerLetter: { ...EMPTY_OFFER_LETTER, ...partial.offerLetter },
-    worksheet: { ...partial.worksheet },
-    flaggedForAdviser: Array.isArray(partial.flaggedForAdviser) ? partial.flaggedForAdviser : [],
+    cpt: {
+      ...EMPTY_CPT,
+      ...partial.cpt,
+      internship: { ...EMPTY_INTERNSHIP, ...partial.cpt?.internship },
+      offerLetter: { ...EMPTY_OFFER_LETTER, ...partial.cpt?.offerLetter },
+      worksheet: { ...partial.cpt?.worksheet },
+      flaggedForAdviser: Array.isArray(partial.cpt?.flaggedForAdviser)
+        ? partial.cpt.flaggedForAdviser
+        : [],
+    },
   };
 }

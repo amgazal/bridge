@@ -12,24 +12,20 @@ interface StatusCardProps {
   action: { label: string; to: string };
 }
 
-export function StatusCard({
-  title,
-  subtitle,
-  badge,
-  meter,
-  footnote,
-  action,
-}: StatusCardProps) {
+/**
+ * A compact status tile. The badge sits on its own row above the title so the
+ * card stays legible at narrow grid widths instead of wrapping every line.
+ */
+export function StatusCard({ title, subtitle, badge, meter, footnote, action }: StatusCardProps) {
   return (
     <Card>
-      {/* The badge shares a row with the title only, so the subtitle keeps the
-          full card width instead of being squeezed into a narrow column. */}
-      <div className="status-card__head">
-        <p className="status-card__title">{title}</p>
+      <div className="status-card__badge">
         <Badge tone={badge.tone} dot={badge.tone !== 'neutral'}>
           {badge.label}
         </Badge>
       </div>
+
+      <p className="status-card__title">{title}</p>
       <p className="status-card__subtitle">{subtitle}</p>
 
       {meter ? (

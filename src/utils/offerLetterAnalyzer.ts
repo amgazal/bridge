@@ -339,7 +339,61 @@ const signatureRule: Rule = (text) => {
   };
 };
 
+const COMPANY_SUFFIX =
+  /\b(?:inc\.?|llc|l\.l\.c\.|corp\.?|corporation|company|co\.|ltd\.?|limited|group|labs|technologies|analytics|partners|associates|holdings|solutions|systems)\b/i;
+
+/**
+ * Looks for evidence that this is an employer document rather than a pasted
+ * chat message: a company-looking line near the top, or letterhead contact
+ * details alongside the employer name.
+ */
+const employerDocumentRule: Rule = (text) => {
+  const head = text.slice(0, 400);
+  const lines = head
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const headerLine = lines
+    .slice(0, 4)
+    .find(
+      (line) =>
+        line.length <= 70 &&
+        !/[.!?]$/.test(line) &&
+        !/^(dear|hi|hello|to whom)/i.test(line) &&
+        (COMPANY_SUFFIX.test(line) || /^[A-Z][A-Za-z&.,'-]*(?:\s+[A-Z][A-Za-z&.,'-]*){0,4}$/.test(line)),
+    );
+
+  const hasContactDetails =
+    /\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b/.test(head) ||
+    /\(\d{3}\)\s*\d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b/.test(head) ||
+    /\bwww\.[\w.-]+\b/.test(head);
+
+  if (headerLine && (COMPANY_SUFFIX.test(headerLine) || hasContactDetails || lines.length > 3)) {
+    return {
+      status: 'present',
+      evidence: truncate(headerLine, 120),
+      note: `The document is headed “${truncate(headerLine, 50)}”, which identifies the employer.`,
+    };
+  }
+
+  if (COMPANY_SUFFIX.test(text)) {
+    return {
+      status: 'unclear',
+      evidence: null,
+      note: 'A company name appears in the text, but not as a header — this may be an email body rather than a letter on letterhead.',
+    };
+  }
+
+  return {
+    status: 'missing',
+    evidence: null,
+    note: 'Nothing identifies this as a document from the employer. Cornell will expect an official letter.',
+  };
+};
+
 const RULES: Record<OfferCheckId, Rule> = {
+  'employer-document': employerDocumentRule,
   'start-date': startDateRule,
   'end-date': endDateRule,
   'hours-per-week': hoursRule,

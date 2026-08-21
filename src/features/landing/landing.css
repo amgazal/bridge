@@ -50,6 +50,24 @@
   color: var(--c-ink-faint);
 }
 
+/* Signals breadth: these are all journeys, not just the built one. */
+.hero__examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-6);
+  max-width: 62ch;
+}
+
+.hero__examples li {
+  padding: 0.3125rem 0.6875rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  font-size: var(--t-small);
+  color: var(--c-ink-muted);
+}
+
 /* ------------------------------- Three steps ------------------------------ */
 
 .phases {

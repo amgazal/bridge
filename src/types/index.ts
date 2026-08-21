@@ -1,25 +1,14 @@
 /**
- * Shared domain types for Bridge.
+ * Domain types for Bridge.
  *
  * Form values are stored as strings (the shape the inputs produce) and parsed
  * at the edges. That keeps persistence trivial and avoids `number | ''` unions
  * leaking through every component.
+ *
+ * Workflow/process types live in `src/workflows/types.ts`.
  */
 
-/* ---------------------------------- Situations --------------------------------- */
-
-export type SituationId = 'internship-offer' | 'travel' | 'graduation' | 'university-process';
-
-export type SituationStatus = 'available' | 'coming-soon';
-
-export interface Situation {
-  id: SituationId;
-  title: string;
-  description: string;
-  status: SituationStatus;
-  /** Route to open when the situation is available. */
-  route?: string;
-}
+import type { WorkflowId } from '../workflows/types';
 
 /* ----------------------------------- Profile ----------------------------------- */
 
@@ -35,6 +24,7 @@ export type AcademicYear =
   | 'doctoral'
   | 'other';
 
+/** Shared across every journey — this is the student, not the process. */
 export interface StudentProfile {
   university: string;
   immigrationStatus: string;
@@ -64,11 +54,12 @@ export interface InternshipInfo {
   offerLetterReceived: YesNo | '';
 }
 
-/* -------------------------------- Offer letter --------------------------------- */
+/* ------------------------------ Document checking ------------------------------ */
 
 export type CheckStatus = 'present' | 'unclear' | 'missing';
 
 export type OfferCheckId =
+  | 'employer-document'
   | 'start-date'
   | 'end-date'
   | 'hours-per-week'
@@ -81,7 +72,7 @@ export interface OfferCheckDefinition {
   label: string;
   /** Reads naturally inside "Ask your employer to add the …". */
   askLabel?: string;
-  /** Why a CPT request typically depends on this line item. */
+  /** Why the process typically depends on this line item. */
   whyItMatters: string;
   /** Concrete ask the student can send to their employer. */
   howToFix: string;
@@ -91,7 +82,7 @@ export interface OfferCheckDefinition {
 export interface OfferCheckResult {
   id: OfferCheckId;
   status: CheckStatus;
-  /** Text pulled from the letter that triggered the result, if any. */
+  /** Text pulled from the document that triggered the result, if any. */
   evidence: string | null;
   note: string;
 }
@@ -116,43 +107,46 @@ export interface OfferLetterState {
   usedDemoLetter: boolean;
 }
 
-/* ---------------------------------- Worksheet ---------------------------------- */
+/* ------------------------------- Guided forms ---------------------------------- */
 
-export type WorksheetFieldType = 'text' | 'textarea' | 'date' | 'select' | 'radio';
+export type GuidedFieldType = 'text' | 'textarea' | 'date' | 'select' | 'radio';
 
-export interface WorksheetOption {
+export interface GuidedOption {
   value: string;
   label: string;
 }
 
-export interface WorksheetGuidance {
+/** The four explanations shown behind a single "Need help?" action. */
+export interface GuidedGuidance {
   whatItMeans: string;
   whyNeeded: string;
   whereToFind: string;
-  cornellConfirmation: string | null;
+  authorityConfirmation: string | null;
 }
 
-export interface WorksheetQuestion {
+export interface GuidedQuestion {
   id: string;
   label: string;
   helper?: string;
-  type: WorksheetFieldType;
-  options?: WorksheetOption[];
+  type: GuidedFieldType;
+  options?: GuidedOption[];
   placeholder?: string;
   required: boolean;
-  /** A Cornell staff member has to confirm or decide this item. */
-  needsUniversityConfirmation: boolean;
-  guidance: WorksheetGuidance;
-  /** Pulls a suggested answer out of what the student already gave Bridge. */
+  /** `supporting` questions are useful to prepare but not claimed as required. */
+  necessity: 'core' | 'supporting';
+  /** An authority — not Bridge — settles this item. */
+  needsAuthorityConfirmation: boolean;
+  guidance: GuidedGuidance;
+  /** Suggests an answer from information the student already gave Bridge. */
   prefill?: (context: PrefillContext) => string | null;
   prefillSource?: string;
 }
 
-export interface WorksheetSection {
+export interface GuidedSection {
   id: string;
   title: string;
   description: string;
-  questions: WorksheetQuestion[];
+  questions: GuidedQuestion[];
 }
 
 export interface PrefillContext {
@@ -160,49 +154,7 @@ export interface PrefillContext {
   internship: InternshipInfo;
 }
 
-export type WorksheetAnswers = Record<string, string>;
-
-/* ----------------------------------- Pathway ----------------------------------- */
-
-export type StageStatus = 'complete' | 'current' | 'upcoming' | 'needs-attention';
-
-export type StageOwner = 'you' | 'employer' | 'cornell';
-
-export interface PathwayStageDefinition {
-  id: string;
-  title: string;
-  summary: string;
-  owner: StageOwner;
-  /** True when a person at Cornell — not Bridge — decides the outcome. */
-  requiresHumanApproval: boolean;
-}
-
-export interface PathwayStage extends PathwayStageDefinition {
-  status: StageStatus;
-  /** One line about where this stage stands right now. */
-  detail: string;
-  action?: {
-    label: string;
-    to: string;
-  };
-}
-
-/* --------------------------------- Next action --------------------------------- */
-
-export type NextActionTone = 'action' | 'waiting' | 'done';
-
-export interface NextAction {
-  id: string;
-  title: string;
-  description: string;
-  tone: NextActionTone;
-  /** What this unblocks — shown as supporting context, not filler. */
-  why: string;
-  cta?: {
-    label: string;
-    to: string;
-  };
-}
+export type GuidedAnswers = Record<string, string>;
 
 /* ------------------------------- Progress summary ------------------------------ */
 
@@ -215,14 +167,21 @@ export interface ProgressSummary {
 
 /* ------------------------------- Persisted state ------------------------------- */
 
-export interface BridgeState {
-  version: number;
-  situation: SituationId | null;
-  profile: StudentProfile;
+/** Everything the CPT journey collects. Each future journey gets its own slice. */
+export interface CptWorkflowState {
   internship: InternshipInfo;
   offerLetter: OfferLetterState;
-  worksheet: WorksheetAnswers;
+  worksheet: GuidedAnswers;
   reviewedRequirements: boolean;
-  /** Worksheet question ids the student flagged to raise with an adviser. */
+  /** Question ids the student flagged to raise with an adviser. */
   flaggedForAdviser: string[];
+}
+
+export interface BridgeState {
+  version: number;
+  activeWorkflow: WorkflowId | null;
+  demoMode: boolean;
+  /** Shared student information, reused by every journey. */
+  profile: StudentProfile;
+  cpt: CptWorkflowState;
 }

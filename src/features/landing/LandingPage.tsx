@@ -1,7 +1,9 @@
+import { useNavigate } from 'react-router-dom';
 import { Footer, Masthead } from '../../components/AppShell';
-import { LinkButton } from '../../components/Button';
-import { CalendarIcon, DocumentIcon, LockIcon, PersonIcon } from '../../components/Icon';
+import { Button, LinkButton } from '../../components/Button';
+import { LockIcon } from '../../components/Icon';
 import { TrustNote } from '../../components/TrustNote';
+import { useBridge } from '../../hooks/useBridge';
 import './landing.css';
 
 const PHASES = [
@@ -13,34 +15,29 @@ const PHASES = [
   {
     index: 'Prepare',
     title: 'Get your information ready',
-    body: 'Bridge asks for what the process needs in plain language, and explains every unfamiliar term as you go.',
+    body: 'Bridge asks for what the process needs in plain language, explains every unfamiliar term, and checks your documents.',
   },
   {
     index: 'Complete',
     title: 'Know your exact next action',
-    body: 'Always one next step, never a list of twelve. When it is Cornell’s turn to act, Bridge says so.',
+    body: 'Always one next step, never a list of twelve. When the decision belongs to someone else, Bridge says so.',
   },
 ];
 
-const VALUE = [
-  {
-    icon: <DocumentIcon size={20} />,
-    title: 'Check your offer letter',
-    body: 'Paste your letter and see whether it contains the six details a CPT request is built from — before your adviser tells you it does not.',
-  },
-  {
-    icon: <PersonIcon size={20} />,
-    title: 'Know what only Cornell can answer',
-    body: 'Bridge separates what you can prepare yourself from what requires a person at your university, so you never wait on the wrong thing.',
-  },
-  {
-    icon: <CalendarIcon size={20} />,
-    title: 'Keep your dates straight',
-    body: 'Your start date, end date, and graduation date in one place, checked against what your offer letter actually says.',
-  },
+/** Deliberately spans work, money, travel and campus life — not just paperwork. */
+const EXAMPLES = [
+  'Starting an on-campus job',
+  'Accepting an internship',
+  'Preparing for OPT',
+  'Traveling internationally',
+  'Filing U.S. taxes for the first time',
+  'Navigating an unfamiliar university process',
 ];
 
 export function LandingPage() {
+  const { startDemo } = useBridge();
+  const navigate = useNavigate();
+
   return (
     <>
       <Masthead showNav={false} />
@@ -50,7 +47,7 @@ export function LandingPage() {
           <div className="container">
             <p className="hero__eyebrow">
               <LockIcon size={12} />
-              Built for international students · Cornell CPT
+              An action navigator for international students
             </p>
 
             <h1 className="hero__title">
@@ -58,17 +55,33 @@ export function LandingPage() {
             </h1>
 
             <p className="hero__body">
-              Bridge is an action navigator for international college students. It helps you
-              understand unfamiliar university processes, prepare the information you will be asked
-              for, and know exactly what to do next — one step at a time.
+              International students are handed processes nobody explains — spread across offices,
+              websites, and PDFs written for someone else. Bridge turns them into clear personalized
+              journeys: understand what the process is, prepare what you need, complete the steps you
+              control, and always know what comes next.
             </p>
 
             <div className="hero__actions">
-              <LinkButton to="/start" size="lg" withArrow>
+              <LinkButton to="/journeys" size="lg" withArrow>
                 Get started
               </LinkButton>
-              <span className="hero__note">Takes about five minutes. Nothing leaves your browser.</span>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => {
+                  startDemo();
+                  navigate('/journeys');
+                }}
+              >
+                Try the demo
+              </Button>
             </div>
+
+            <ul className="hero__examples" aria-label="Examples of what Bridge covers">
+              {EXAMPLES.map((example) => (
+                <li key={example}>{example}</li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -86,41 +99,20 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="value">
-          <div className="container">
-            <p className="eyebrow">First journey</p>
-            <h2 style={{ maxWidth: '22ch' }}>
-              You just received your first U.S. internship offer. Now what?
-            </h2>
-            <p className="lede measure" style={{ marginTop: 'var(--s-3)' }}>
-              For an F-1 student at Cornell, the answer is Curricular Practical Training — a process
-              most people meet for the first time under a deadline. Bridge walks you through it.
-            </p>
-
-            <div className="value__grid">
-              {VALUE.map((item) => (
-                <article className="value__item" key={item.title}>
-                  <div className="value__icon">{item.icon}</div>
-                  <h3>{item.title}</h3>
-                  <p>{item.body}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
         <section className="closing">
           <div className="container">
             <div className="closing__card">
               <div>
-                <h2>Start with where you are.</h2>
-                <p className="muted small measure">
-                  Tell Bridge what you are trying to do and it builds the pathway around your
-                  situation.
+                <p className="eyebrow">Available now</p>
+                <h2>Internship offer → CPT</h2>
+                <p className="muted small measure" style={{ marginTop: 'var(--s-2)' }}>
+                  The first journey built end to end: understand Curricular Practical Training, check
+                  your offer letter against what Cornell will look for, and prepare every answer
+                  before you open the official request. More journeys are on the way.
                 </p>
               </div>
-              <LinkButton to="/start" size="lg" withArrow>
-                Get started
+              <LinkButton to="/journeys" size="lg" withArrow>
+                Choose your journey
               </LinkButton>
             </div>
             <div style={{ marginTop: 'var(--s-5)' }}>

@@ -12,12 +12,13 @@ import { BridgeProvider } from './state/BridgeProvider';
 import { CptPrepPage } from './features/cpt-prep/CptPrepPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { InternshipPage } from './features/internship/InternshipPage';
+import { JourneysPage } from './features/journeys/JourneysPage';
+import { WorkflowPreviewPage } from './features/journeys/WorkflowPreviewPage';
 import { LandingPage } from './features/landing/LandingPage';
 import { OfferCheckerPage } from './features/offer-checker/OfferCheckerPage';
 import { ProfilePage } from './features/onboarding/ProfilePage';
-import { SituationPage } from './features/onboarding/SituationPage';
 import { PathwayPage } from './features/pathway/PathwayPage';
-import { profileProgress } from './utils/progress';
+import { profileProgress } from './workflows/cpt/progress';
 
 /** Sends the student back to onboarding if they deep-link past it. */
 function RequireProfile({ children }: { children: RouteProps['element'] }) {
@@ -43,9 +44,17 @@ export default function App() {
         <ScrollToTop />
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route path="/start" element={<SituationPage />} />
+
+          {/* Journey catalog and preview journeys */}
+          <Route path="/journeys" element={<JourneysPage />} />
+          <Route path="/journeys/:workflowId" element={<WorkflowPreviewPage />} />
+          <Route path="/start" element={<Navigate to="/journeys" replace />} />
+
+          {/* CPT journey — setup */}
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/internship" element={<InternshipPage />} />
+
+          {/* Active-journey screens */}
           <Route
             path="/pathway"
             element={
@@ -78,6 +87,7 @@ export default function App() {
               </RequireProfile>
             }
           />
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>

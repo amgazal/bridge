@@ -83,6 +83,76 @@
   white-space: nowrap;
 }
 
+/* Current journey, with a way out of it. */
+.journey-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  text-decoration: none;
+  font-size: var(--t-micro);
+  white-space: nowrap;
+  transition: border-color 0.14s ease;
+}
+
+.journey-chip:hover {
+  border-color: var(--c-brand-border);
+}
+
+.journey-chip__path {
+  color: var(--c-ink-faint);
+}
+
+.journey-chip__name {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+.journey-chip__change {
+  color: var(--c-brand);
+  font-weight: 550;
+  padding-left: 0.375rem;
+  border-left: 1px solid var(--c-border);
+}
+
+/* ------------------------------- Breadcrumb ------------------------------- */
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-micro);
+  color: var(--c-ink-faint);
+  margin-bottom: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.breadcrumb a {
+  color: var(--c-ink-muted);
+  text-decoration: none;
+  /* Keeps these comfortably tappable on touch screens. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.breadcrumb a:hover {
+  color: var(--c-ink);
+  text-decoration: underline;
+}
+
+.breadcrumb [aria-current='page'] {
+  color: var(--c-ink);
+  font-weight: 550;
+}
+
+.page-header__breadcrumb {
+  margin-bottom: var(--s-1);
+}
+
 @media (max-width: 900px) {
   .masthead__inner {
     height: auto;
@@ -96,6 +166,10 @@
     padding-bottom: 2px;
   }
   .masthead__status {
+    display: none;
+  }
+  /* Keep the journey chip, drop the category prefix. */
+  .journey-chip__path {
     display: none;
   }
 }

@@ -1,6 +1,6 @@
-import { REQUIRED_WORKSHEET_IDS, WORKSHEET_QUESTIONS } from '../data/worksheet';
-import type { BridgeState, ProgressSummary, WorksheetAnswers } from '../types';
-import { validateInternship, validateProfile } from './validation';
+import type { BridgeState, GuidedAnswers, ProgressSummary } from '../../types';
+import { validateInternship, validateProfile } from '../../utils/validation';
+import { CPT_REQUIRED_QUESTION_IDS, CPT_WORKSHEET_QUESTIONS } from './worksheet';
 
 const PROFILE_LABELS: Record<string, string> = {
   university: 'University',
@@ -45,39 +45,40 @@ export function profileProgress(state: BridgeState): ProgressSummary {
 }
 
 export function internshipProgress(state: BridgeState): ProgressSummary {
-  const errors = validateInternship(state.internship);
+  const errors = validateInternship(state.cpt.internship);
   return summarize(Object.keys(errors), INTERNSHIP_LABELS, Object.keys(INTERNSHIP_LABELS).length);
 }
 
-export function worksheetProgress(answers: WorksheetAnswers): ProgressSummary {
-  const missing = REQUIRED_WORKSHEET_IDS.filter((id) => !(answers[id] ?? '').trim());
+export function worksheetProgress(answers: GuidedAnswers): ProgressSummary {
+  const missing = CPT_REQUIRED_QUESTION_IDS.filter((id) => !(answers[id] ?? '').trim());
   const labelFor = (id: string) =>
-    WORKSHEET_QUESTIONS.find((question) => question.id === id)?.label ?? id;
+    CPT_WORKSHEET_QUESTIONS.find((question) => question.id === id)?.label ?? id;
 
   return {
-    completed: REQUIRED_WORKSHEET_IDS.length - missing.length,
-    total: REQUIRED_WORKSHEET_IDS.length,
+    completed: CPT_REQUIRED_QUESTION_IDS.length - missing.length,
+    total: CPT_REQUIRED_QUESTION_IDS.length,
     isComplete: missing.length === 0,
     missingLabels: missing.map(labelFor),
   };
 }
 
-/** Worksheet answers the student explicitly flagged, plus anything left unsure. */
+/** Worksheet items an authority must settle, plus anything the student flagged. */
 export function confirmationItems(state: BridgeState): {
   id: string;
   label: string;
   reason: string;
   answered: boolean;
 }[] {
-  return WORKSHEET_QUESTIONS.filter(
+  return CPT_WORKSHEET_QUESTIONS.filter(
     (question) =>
-      question.needsUniversityConfirmation || state.flaggedForAdviser.includes(question.id),
+      question.needsAuthorityConfirmation || state.cpt.flaggedForAdviser.includes(question.id),
   ).map((question) => {
-    const answer = (state.worksheet[question.id] ?? '').trim();
+    const answer = (state.cpt.worksheet[question.id] ?? '').trim();
     const unsure = /not sure|unsure|don.t know|idk/i.test(answer);
-    const flagged = state.flaggedForAdviser.includes(question.id);
+    const flagged = state.cpt.flaggedForAdviser.includes(question.id);
 
-    let reason = question.guidance.cornellConfirmation ?? 'You flagged this to raise with Cornell.';
+    let reason =
+      question.guidance.authorityConfirmation ?? 'You flagged this to raise with Cornell.';
     if (flagged) reason = 'You flagged this to raise with your adviser.';
     else if (unsure) reason = 'You answered “not sure” — Cornell can confirm this from your record.';
     else if (!answer) reason = 'Not answered yet. Cornell confirms this item.';
@@ -86,20 +87,14 @@ export function confirmationItems(state: BridgeState): {
   });
 }
 
-/** Every date the student supplied, surfaced in one place on the dashboard. */
+/** Every date the student supplied, surfaced in one place. */
 export function suppliedDates(state: BridgeState): { label: string; value: string }[] {
   const dates: { label: string; value: string }[] = [];
-  if (state.internship.startDate)
-    dates.push({ label: 'Internship start', value: state.internship.startDate });
-  if (state.internship.endDate)
-    dates.push({ label: 'Internship end', value: state.internship.endDate });
+  if (state.cpt.internship.startDate)
+    dates.push({ label: 'Internship start', value: state.cpt.internship.startDate });
+  if (state.cpt.internship.endDate)
+    dates.push({ label: 'Internship end', value: state.cpt.internship.endDate });
   if (state.profile.expectedGraduation)
     dates.push({ label: 'Expected graduation', value: state.profile.expectedGraduation });
   return dates;
-}
-
-export function hasCriticalOfferGaps(state: BridgeState): boolean {
-  const analysis = state.offerLetter.analysis;
-  if (!analysis) return false;
-  return analysis.missingCount > 0 || analysis.unclearCount > 0;
 }
