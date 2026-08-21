@@ -113,6 +113,15 @@ export function LockIcon(props: IconProps) {
   );
 }
 
+export function ExternalLinkIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M9.4 2.6H13.4v4M13.4 2.6 7.6 8.4" />
+      <path d="M12.4 9.6v3.2a1 1 0 0 1-1 1H3.2a1 1 0 0 1-1-1V4.6a1 1 0 0 1 1-1h3.2" />
+    </svg>
+  );
+}
+
 export function SparkIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

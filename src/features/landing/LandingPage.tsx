@@ -103,12 +103,13 @@ export function LandingPage() {
           <div className="container">
             <div className="closing__card">
               <div>
-                <p className="eyebrow">Available now</p>
+                <p className="eyebrow">Pilot journey · available now</p>
                 <h2>Internship offer → CPT</h2>
                 <p className="muted small measure" style={{ marginTop: 'var(--s-2)' }}>
-                  The first journey built end to end: understand Curricular Practical Training, check
-                  your offer letter against what Cornell will look for, and prepare every answer
-                  before you open the official request. More journeys are on the way.
+                  Bridge is designed for international students across universities. The first
+                  journey built end to end is piloted with F-1 students at Cornell: understand
+                  Curricular Practical Training, check your offer letter, and prepare every answer
+                  before you open the official request. More journeys and schools are on the way.
                 </p>
               </div>
               <LinkButton to="/journeys" size="lg" withArrow>

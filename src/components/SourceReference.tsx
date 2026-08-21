@@ -1,5 +1,5 @@
 import type { Source } from '../workflows/types';
-import { DocumentIcon } from './Icon';
+import { DocumentIcon, ExternalLinkIcon } from './Icon';
 
 /**
  * Where a requirement comes from. Bridge deliberately points at the authority
@@ -12,8 +12,15 @@ export function SourceReference({ source }: { source: Source }) {
       <div>
         <p className="source__label">
           {source.url ? (
-            <a href={source.url} target="_blank" rel="noreferrer noopener">
+            <a
+              className="source__link"
+              href={source.url}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
               {source.label}
+              <ExternalLinkIcon size={11} />
+              <span className="visually-hidden"> (opens in a new tab)</span>
             </a>
           ) : (
             source.label

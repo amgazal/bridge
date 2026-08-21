@@ -37,7 +37,7 @@ export function ProfilePage() {
         <PageHeader
           eyebrow="Step 2 of 3"
           title="Tell us about your studies"
-          intro="These details determine which rules apply to you and which questions Bridge asks later."
+          intro="These details determine which rules apply to you and which questions Bridge asks later. Bridge is built for international students at any university — this prototype pilots the full workflow with F-1 students at Cornell, so those two fields are prefilled."
         />
 
         <form
@@ -57,6 +57,7 @@ export function ProfilePage() {
                 label="University"
                 value={values.university}
                 onChange={(value) => setField('university', value)}
+                helper="Any university. Cornell is the current pilot."
                 error={errors.university}
               />
               <SelectField
@@ -65,7 +66,7 @@ export function ProfilePage() {
                 onChange={(value) => setField('immigrationStatus', value)}
                 options={IMMIGRATION_STATUSES.map((status) => ({ value: status, label: status }))}
                 error={errors.immigrationStatus}
-                helper="This MVP covers F-1 students at Cornell."
+                helper="The built workflow is piloted for F-1 students. Other statuses are coming."
               />
               <SelectField
                 label="Degree level"

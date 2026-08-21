@@ -61,6 +61,29 @@
   line-height: 1.45;
 }
 
+.source__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-height: 24px;
+  color: var(--c-brand);
+  text-decoration: none;
+}
+
+.source__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.source__link svg {
+  flex: none;
+  color: var(--c-ink-faint);
+}
+
+.source__link:hover svg {
+  color: var(--c-brand);
+}
+
 .source__detail {
   font-size: var(--t-small);
   color: var(--c-ink-muted);

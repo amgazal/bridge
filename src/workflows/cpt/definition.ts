@@ -35,9 +35,17 @@ export const CPT_AUTHORITIES: Authority[] = [
 export const CPT_SOURCES: Source[] = [
   {
     id: 'cornell-iss-cpt',
-    label: 'Cornell International Services — CPT guidance',
+    label: 'Cornell Office of Global Learning — International Services',
     detail:
       'Cornell publishes the official CPT eligibility criteria, request steps, and processing times. This is the only authoritative source for what Cornell requires of you.',
+    url: 'https://global.cornell.edu',
+  },
+  {
+    id: 'dhs-study-in-the-states',
+    label: 'Study in the States — U.S. Department of Homeland Security',
+    detail:
+      'The federal source for what CPT is and the conditions attached to it. Cornell applies these rules to your case; it does not create them.',
+    url: 'https://studyinthestates.dhs.gov',
   },
   {
     id: 'department-handbook',

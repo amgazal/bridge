@@ -29,8 +29,9 @@ const STAGES: WorkflowStage[] = [
     id: 'understand-timing',
     title: 'Understand OPT timing',
     summary:
-      'There is a window in which an application can be filed. Filing outside it is the most costly mistake in this process.',
+      'Federal rules set a window in which an application can be filed. Filing outside it is the most costly mistake in this process.',
     owner: 'you',
+    authorityId: 'uscis',
     requiresAuthorityDecision: false,
   },
   {
@@ -116,9 +117,9 @@ export const optWorkflow: WorkflowDefinition = {
       id: 'filing-window',
       label: 'Your filing window',
       description:
-        'The period in which an application may be filed. Bridge does not calculate this for you — Cornell confirms the dates that apply to your case.',
+        'A federal rule, not a Cornell one: USCIS sets the period in which an application may be filed and rejects filings outside it. Cornell can advise on how it lands against your program dates. Bridge does not calculate it.',
       trust: 'authority-confirms',
-      authorityId: 'cornell-iss',
+      authorityId: 'uscis',
       necessity: 'core',
     },
     {
@@ -142,7 +143,7 @@ export const optWorkflow: WorkflowDefinition = {
       id: 'reporting-obligations',
       label: 'Reporting obligations after approval',
       description:
-        'Employer, address, and unemployment-day tracking, each with its own deadline.',
+        'Employer, address, and unemployment-day tracking. These are federal obligations, and students normally report them through their school so the record is updated. Cornell confirms what it needs from you and when.',
       trust: 'authority-confirms',
       authorityId: 'cornell-iss',
       necessity: 'core',
@@ -151,15 +152,17 @@ export const optWorkflow: WorkflowDefinition = {
   sources: [
     {
       id: 'cornell-iss-opt',
-      label: 'Cornell International Services — OPT guidance',
+      label: 'Cornell Office of Global Learning — International Services',
       detail:
-        'The authoritative source for Cornell’s recommendation process, workshops, and internal deadlines.',
+        'Cornell’s recommendation process, workshops, and internal deadlines. Cornell controls the I-20 and the recommendation — not the federal filing rules.',
+      url: 'https://global.cornell.edu',
     },
     {
       id: 'uscis-opt',
       label: 'U.S. Citizenship and Immigration Services',
       detail:
-        'The authoritative source for the current application form, fee, filing addresses, and processing times. These change — always check before filing.',
+        'The federal authority for the filing window, the current application form and fee, filing addresses, and processing times. These change — always check before filing.',
+      url: 'https://www.uscis.gov',
     },
   ],
   tools: [],
@@ -172,12 +175,12 @@ export const optWorkflow: WorkflowDefinition = {
         body: 'Not your last exam and not your ceremony. The date on your I-20 is what counts, and getting it wrong shifts every other deadline.',
       },
       {
-        title: 'The filing window opens and closes',
-        body: 'Applications filed outside the permitted window are rejected. This is the single most expensive mistake in the process, and it is entirely avoidable.',
+        title: 'The filing window is federal, not your university’s',
+        body: 'USCIS sets the period in which an application may be filed and rejects filings outside it. Your university cannot widen it or make an exception — it can only help you work out where your dates fall.',
       },
       {
-        title: 'Cornell goes first, the government goes second',
-        body: 'You need an I-20 with an OPT recommendation from Cornell before you file. Cornell’s own turnaround has to be built into your timeline.',
+        title: 'Your university goes first, the government goes second',
+        body: 'You need an I-20 with an OPT recommendation from your school before you file with USCIS. Your school’s own turnaround has to be built into your timeline.',
       },
       {
         title: 'Processing takes months, not weeks',
@@ -195,7 +198,7 @@ export const optWorkflow: WorkflowDefinition = {
       id: 'opt-preview',
       title: 'Confirm your official program end date with Cornell',
       description:
-        'In a built version of this journey, Bridge would take that date, show you the filing window Cornell confirms, and count backwards to when your recommendation request needs to be in.',
+        'In a built version of this journey, Bridge would take that date, show you where the federal filing window set by USCIS falls against it, and count backwards to when your recommendation request needs to be in.',
       tone: 'action',
       trust: 'authority-confirms',
       authorityId: 'cornell-iss',

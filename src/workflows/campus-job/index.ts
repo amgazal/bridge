@@ -6,7 +6,8 @@ const AUTHORITIES = [
     label: 'Cornell Office of Global Learning — International Services',
     shortLabel: 'Cornell',
     kind: 'university' as const,
-    decides: 'Whether your on-campus employment is permitted and what documentation you need.',
+    decides:
+      'How the federal on-campus employment rules apply to your record, and what documentation Cornell needs from you.',
   },
   {
     id: 'ssa',
@@ -37,7 +38,7 @@ const STAGES: WorkflowStage[] = [
     id: 'understand-rules',
     title: 'Understand employment rules',
     summary:
-      'On-campus work has limits that differ during terms and breaks. Know them before you agree to a schedule.',
+      'Federal rules limit on-campus work, and the limits differ during terms and breaks. Know them before you agree to a schedule.',
     owner: 'you',
     requiresAuthorityDecision: false,
   },
@@ -69,7 +70,8 @@ const STAGES: WorkflowStage[] = [
   {
     id: 'begin-work',
     title: 'Begin work',
-    summary: 'Start only once your department and Cornell confirm you are cleared to work.',
+    summary:
+      'Start only once HR has completed employment verification and your department confirms you are cleared.',
     owner: 'you',
     requiresAuthorityDecision: false,
   },
@@ -115,7 +117,7 @@ export const campusJobWorkflow: WorkflowDefinition = {
       id: 'hour-limits',
       label: 'Weekly hour limits',
       description:
-        'On-campus work is capped during the academic year, with different rules for breaks. The limits that apply to you depend on your status and enrollment.',
+        'Federal rules — not university policy — cap on-campus work during the academic year, with different rules for breaks. Cornell confirms how the cap applies to your status and enrollment.',
       trust: 'authority-confirms',
       authorityId: 'cornell-iss',
       necessity: 'core',
@@ -133,7 +135,7 @@ export const campusJobWorkflow: WorkflowDefinition = {
       id: 'i9-documents',
       label: 'Employment eligibility documents',
       description:
-        'University HR verifies your identity and work authorization in person, usually on or before your first day.',
+        'Every U.S. employer is federally required to verify identity and work authorization. University HR — not Cornell’s international office — carries this out, usually on or before your first day.',
       trust: 'authority-confirms',
       authorityId: 'hiring-department',
       necessity: 'core',
@@ -142,14 +144,23 @@ export const campusJobWorkflow: WorkflowDefinition = {
   sources: [
     {
       id: 'cornell-iss-employment',
-      label: 'Cornell International Services — on-campus employment guidance',
+      label: 'Cornell Office of Global Learning — International Services',
       detail:
-        'The authoritative source for hour limits, required letters, and what Cornell asks of international student employees.',
+        'Cornell’s guidance on employment for international students: required letters, and what Cornell asks of you. Open the International Services section for on-campus employment.',
+      url: 'https://global.cornell.edu',
+    },
+    {
+      id: 'dhs-study-in-the-states',
+      label: 'Study in the States — U.S. Department of Homeland Security',
+      detail:
+        'The federal source for the on-campus employment rules and hour limits that apply to F-1 students. These are set federally, not by your university.',
+      url: 'https://studyinthestates.dhs.gov',
     },
     {
       id: 'ssa-guidance',
       label: 'U.S. Social Security Administration',
       detail: 'The authoritative source for who may apply for an SSN and what evidence is required.',
+      url: 'https://www.ssa.gov',
     },
   ],
   tools: [],
@@ -158,20 +169,20 @@ export const campusJobWorkflow: WorkflowDefinition = {
     description: 'The parts of on-campus employment that catch students out.',
     points: [
       {
-        title: 'Hour limits change between terms and breaks',
-        body: 'On-campus work is capped while classes are in session, and the cap is applied across all your campus jobs combined — not per job.',
+        title: 'Hour limits are set federally, not by your university',
+        body: 'Federal rules cap on-campus work while classes are in session, and the cap applies across all your campus jobs combined — not per job. Your university confirms how it applies to you; it cannot raise it.',
       },
       {
         title: 'A job offer is not the same as being cleared to work',
-        body: 'You generally cannot begin until the university has verified your employment eligibility. Agreeing to a start date before that is a common mistake.',
+        body: 'Federal law requires every employer to verify your identity and work authorization before you start. University HR handles that step, and agreeing to a start date before it is a common mistake.',
       },
       {
         title: 'An SSN is for payroll, not permission',
         body: 'A Social Security number lets you be paid and taxed correctly. It is not work authorization, and applying usually requires a job offer first.',
       },
       {
-        title: 'Cornell and the SSA both have a say',
-        body: 'Bridge can help you assemble and sequence what each one needs. Neither decision belongs to Bridge.',
+        title: 'Three different authorities are involved',
+        body: 'Your university confirms how the rules apply to your record, the SSA decides on a Social Security number, and your hiring department and HR handle the offer and onboarding. None of those decisions belongs to Bridge.',
       },
     ],
   },
@@ -181,7 +192,7 @@ export const campusJobWorkflow: WorkflowDefinition = {
       id: 'campus-job-preview',
       title: 'Confirm your weekly hour limit before you agree to a schedule',
       description:
-        'In a built version of this journey, Bridge would compare the hours in your offer against the limit that applies to you and flag a conflict before you sign anything.',
+        'In a built version of this journey, Bridge would compare the hours in your offer against the federal cap that applies to you — as your university confirms it — and flag a conflict before you sign anything.',
       tone: 'action',
       trust: 'authority-confirms',
       authorityId: 'cornell-iss',
