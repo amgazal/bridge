@@ -9,6 +9,7 @@ export interface LetterSubmission {
   usedDemoLetter: boolean;
 }
 export interface BridgeContextValue {
+  sync: ReturnType<typeof import('./progressSession').progressSession>;
   state: BridgeState;
   setActiveWorkflow: (workflow: WorkflowId) => void;
   saveProfile: (profile: StudentProfile) => void;

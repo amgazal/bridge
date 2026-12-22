@@ -265,3 +265,14 @@
     width: 100%;
   }
 }
+
+.sync-status {
+  padding-block: var(--s-2);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.sync-status pre {
+  white-space: pre-wrap;
+  max-height: 20rem;
+  overflow: auto;
+}

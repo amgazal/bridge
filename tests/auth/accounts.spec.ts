@@ -194,3 +194,179 @@ test('signed-in demo is transient and document writes omit text and evidence', a
   await expect(page.locator('.score__value')).toContainText('86');
   expect(await page.evaluate(() => localStorage.getItem('bridge.state'))).toBeNull();
 });
+
+test('consent, existing account replacement, verified cleanup and sanitized export', async ({
+  page,
+}) => {
+  await profile(page, 'Guest example');
+  await signup(page);
+  await expect(button(page, 'Import guest progress')).toBeDisabled();
+  await profile(page, 'Account example');
+  await expect(page.getByText('Saved to account')).toBeVisible();
+  await page.goto('/account');
+  await expect(page.getByText('This replaces all saved account progress.')).toBeVisible();
+  await expect(button(page, 'Import guest progress')).toBeDisabled();
+  expect(
+    (
+      await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+    ).violations.map((v) => v.id),
+  ).toEqual([]);
+  await page.getByLabel(/I approve replacing/).check();
+  await button(page, 'Import guest progress').click();
+  await expect(button(page, 'Remove guest copy')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('bridge.state'))).toContain(
+    'Guest example',
+  );
+  const downloaded = page.waitForEvent('download');
+  await button(page, 'Export saved progress').click();
+  const { readFile } = await import('node:fs/promises');
+  const file = await readFile(await (await downloaded).path(), 'utf8');
+  expect(JSON.parse(file).progress.profile.major).toBe('Guest example');
+  expect(file).not.toMatch(
+    /Account example|offerLetter"|evidence|access_token|refresh_token|password/,
+  );
+  page.once('dialog', (d) => d.accept());
+  await button(page, 'Remove guest copy').click();
+  await expect(page.getByText('Guest copy removed.')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('bridge.state'))).toBeNull();
+});
+test('reauthentication prevents accidental deletion and preserves guest state', async ({
+  page,
+}) => {
+  await profile(page, 'Preserved guest');
+  const { password } = await signup(page);
+  await button(page, 'Delete account').click();
+  await page.getByLabel('Current password').fill(crypto.randomUUID());
+  await page.getByLabel(/I understand/).check();
+  await button(page, 'Permanently delete account').click();
+  await expect(page.getByText(/Deletion could not/)).toBeVisible();
+  await page.getByLabel('Current password').fill(password);
+  await page.getByLabel(/I understand/).check();
+  await button(page, 'Permanently delete account').click();
+  await expect(button(page, 'Sign in')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('bridge.auth'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('bridge.state'))).toContain(
+    'Preserved guest',
+  );
+});
+
+test('offline progress recovers on reconnect without a browser progress record', async ({
+  page,
+  context,
+}) => {
+  await signup(page);
+  await page.goto('/profile');
+  await page.locator('select').nth(1).selectOption('bachelors');
+  await page.locator('select').nth(2).selectOption('junior');
+  await page.locator('input').nth(1).fill('Offline fixture');
+  await page.locator('input').nth(2).fill('4');
+  await page.locator('input[type=date]').fill('2028-05-20');
+  await context.setOffline(true);
+  await page.locator('button[type=submit]').click();
+  await expect(page.getByText('Pending save')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('bridge.state'))).toBeNull();
+  await context.setOffline(false);
+  await expect(page.getByText('Saved to account')).toBeVisible();
+  await page.goto('/profile');
+  await expect(page.locator('input').nth(1)).toHaveValue('Offline fixture');
+});
+test('a missing acknowledgment retries with one identifier and preserves the draft', async ({
+  page,
+}) => {
+  await signup(page);
+  const requests: string[] = [];
+  await page.route('**/rest/v1/rpc/bridge_write', async (route) => {
+    requests.push(route.request().postDataJSON().request_id);
+    if (requests.length === 1) {
+      await route.fetch();
+      await route.fulfill({ status: 503, json: { message: 'connection lost' } });
+    } else await route.continue();
+  });
+  await profile(page, 'Retried fixture');
+  await expect(page.getByText('Save or load failed')).toBeVisible();
+  await button(page, 'Retry').click();
+  await expect(page.getByText('Saved to account')).toBeVisible();
+  expect(requests).toEqual([requests[0], requests[0]]);
+  await page.goto('/profile');
+  await expect(page.locator('input').nth(1)).toHaveValue('Retried fixture');
+});
+test('tabs announce a concurrent update and support explicit draft recovery', async ({
+  page,
+  context,
+}) => {
+  await signup(page);
+  await profile(page, 'Original');
+  await expect(page.getByText('Saved to account')).toBeVisible();
+  const peer = await context.newPage();
+  await peer.goto('/profile');
+  await expect(peer.locator('input').nth(1)).toHaveValue('Original');
+  await profile(page, 'Remote version');
+  await expect(peer.getByText(/Another tab changed/)).toBeVisible();
+  await peer.locator('input').nth(1).fill('My draft');
+  await peer.locator('button[type=submit]').click();
+  await expect(peer.getByText(/Conflict with/)).toBeVisible();
+  await button(peer, 'Review changes').click();
+  await expect(peer.getByText(/This tab · My draft/)).toBeVisible();
+  await expect(peer.getByText(/Saved account · Remote version/)).toBeVisible();
+  peer.once('dialog', (d) => d.accept());
+  await button(peer, 'Replace with this draft').click();
+  await expect(peer.getByText('Saved to account')).toBeVisible();
+  await page.goto('/profile');
+  await expect(page.locator('input').nth(1)).toHaveValue('My draft');
+});
+
+test('interrupted import read-back keeps guest data and safely replays after consent', async ({
+  page,
+}) => {
+  await profile(page, 'Original guest');
+  await signup(page);
+  let first = true;
+  const ids: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/bridge_write') && request.method() === 'POST')
+      ids.push(request.postDataJSON().request_id);
+  });
+  await page.route('**/rest/v1/rpc/bridge_load', async (route) => {
+    if (first) {
+      first = false;
+      await route.fulfill({ status: 503, json: { message: 'unavailable' } });
+    } else await route.continue();
+  });
+  await page.getByLabel(/I approve uploading/).check();
+  await button(page, 'Import guest progress').click();
+  await expect(page.getByText(/could not verify the import/)).toBeVisible();
+  await expect(button(page, 'Remove guest copy')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('bridge.state'))).toContain(
+    'Original guest',
+  );
+  await page.getByLabel(/I approve uploading/).check();
+  await button(page, 'Import guest progress').click();
+  await expect(button(page, 'Remove guest copy')).toBeVisible();
+  expect(ids).toEqual([ids[0], ids[0]]);
+  // A newer local guest record must survive a click on the old removal control.
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('bridge.state')!);
+    data.revision = crypto.randomUUID();
+    data.profile.major = 'Newer guest';
+    localStorage.setItem('bridge.state', JSON.stringify(data));
+  });
+  page.once('dialog', (d) => d.accept());
+  await button(page, 'Remove guest copy').click();
+  await expect(page.getByText(/Could not verify both/)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('bridge.state'))).toContain('Newer guest');
+});
+test('failed hydration blocks writes and retry restores saved progress', async ({ page }) => {
+  await signup(page);
+  await profile(page, 'Restored example');
+  await expect(page.getByText('Saved to account')).toBeVisible();
+  await page.route(
+    '**/rest/v1/rpc/bridge_load',
+    (route) => route.fulfill({ status: 503, json: { message: 'offline' } }),
+    { times: 1 },
+  );
+  await page.goto('/profile');
+  await expect(page.getByText('Account progress unavailable')).toBeVisible();
+  await expect(page.locator('input')).toHaveCount(0);
+  await button(page, 'Retry loading').click();
+  await expect(page.locator('input').nth(1)).toHaveValue('Restored example');
+});

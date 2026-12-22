@@ -5,5 +5,7 @@ export interface Account {
   client: SupabaseClient;
   recovery: () => SupabaseClient;
   email?: string;
+  signal?: AbortSignal;
+  db?: SupabaseClient;
 }
 export const AccountContext = createContext<Account | null>(null);

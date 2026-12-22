@@ -1,3 +1,4 @@
+import { SyncStatus } from './SyncStatus';
 import { useContext } from 'react';
 import { AccountContext } from '../auth/context';
 import type { ReactNode } from 'react';
@@ -52,18 +53,22 @@ export function Masthead({ showNav = true }: { showNav?: boolean }) {
 
   return (
     <>
-      {persistenceError && (
-        <p className="container" role="alert">
-          {persistenceError === 'conflict'
-            ? 'Progress changed in another tab. These edits are unsaved. Review your changes before reloading.'
-            : persistenceError === 'unsupported'
-              ? 'This progress was saved by a newer version of Bridge. Use that version to continue.'
-              : persistenceError === 'invalid'
-                ? 'Some progress could not be read or saved. Please review your answers.'
-                : account?.email
-                  ? 'Account operation failed. Changes or deletion may be unsaved. Reconnect and reload before continuing.'
-                  : 'Browser storage failed. Changes may be lost and older data may remain. Check site storage permissions and retry saving or clearing your data.'}
-        </p>
+      {account?.email ? (
+        <SyncStatus />
+      ) : (
+        persistenceError && (
+          <p className="container" role="alert">
+            {persistenceError === 'conflict'
+              ? 'Progress changed in another tab. These edits are unsaved. Review your changes before reloading.'
+              : persistenceError === 'unsupported'
+                ? 'This progress was saved by a newer version of Bridge. Use that version to continue.'
+                : persistenceError === 'invalid'
+                  ? 'Some progress could not be read or saved. Please review your answers.'
+                  : account?.email
+                    ? 'Account operation failed. Changes or deletion may be unsaved. Reconnect and reload before continuing.'
+                    : 'Browser storage failed. Changes may be lost and older data may remain. Check site storage permissions and retry saving or clearing your data.'}
+          </p>
+        )
       )}
       <DemoBanner />
       <header className="masthead">

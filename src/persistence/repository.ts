@@ -6,6 +6,7 @@ export type PersistenceError = 'invalid' | 'unsupported' | 'unavailable' | 'conf
 export type Result<T> = { ok: true; value: T } | { ok: false; error: PersistenceError };
 type Operation<T> = Result<T> | Promise<Result<T>>;
 export interface LoadedState {
+  hasProgress?: boolean;
   state: BridgeState;
   revision: string | null;
   warning?: PersistenceError;
@@ -14,8 +15,16 @@ export interface LoadedState {
 export interface ProgressRepository {
   readonly owner?: string;
   load(): Operation<LoadedState>;
-  save(data: PersonalSnapshot, expectedRevision: string | null): Operation<string>;
-  clear(): Operation<void>;
+  save(
+    data: PersonalSnapshot,
+    expectedRevision: string | null,
+    requestId?: string,
+    importing?: boolean,
+  ): Operation<string>;
+  accept?(token: string | null): void;
+  inspect?(): Promise<Result<LoadedState>>;
+  onChange?(listener: () => void): () => void;
+  clear(requestId?: string): Operation<void>;
   onClear?(listener: () => void): () => void;
 }
 
@@ -38,7 +47,7 @@ function remove(records: Records, names: string[]): Result<void> {
 
 // A JSON object's property order carries no meaning. Require the same fields and values
 // after validation, so malformed inputs cannot be silently repaired on a write.
-function sameFields(a: unknown, b: unknown): boolean {
+export function sameFields(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (
     !a ||

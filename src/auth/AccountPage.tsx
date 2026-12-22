@@ -1,3 +1,5 @@
+import { AccountData } from './AccountData';
+import { useBridge } from '../hooks/useBridge';
 import { useContext, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { AppShell, PageHeader } from '../components/AppShell';
@@ -14,6 +16,7 @@ const titles = {
 type Mode = keyof typeof titles;
 
 export function AccountPage() {
+  const { sync } = useBridge();
   const account = useContext(AccountContext);
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
@@ -85,6 +88,11 @@ export function AccountPage() {
               <Button
                 disabled={busy}
                 onClick={async () => {
+                  if (
+                    sync.snapshot().status !== 'saved' &&
+                    !window.confirm('Sign out and discard any unsaved progress?')
+                  )
+                    return;
                   setBusy(true);
                   const { error } = await client.auth.signOut({ scope: 'local' });
                   if (error) setNotice('Could not sign out. Reconnect and retry.');
@@ -93,6 +101,7 @@ export function AccountPage() {
               >
                 Sign out
               </Button>
+              <AccountData account={account} />
             </div>
           ) : (
             <>

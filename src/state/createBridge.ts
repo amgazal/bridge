@@ -41,6 +41,7 @@ export function createBridge(repository: ProgressRepository) {
     }
     return {
       state,
+      sync: store,
       storageError: !!view.error,
       persistenceError: view.error,
       setActiveWorkflow(workflow) {

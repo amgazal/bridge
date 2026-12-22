@@ -11,7 +11,7 @@ const commands = {
   auth: ['playwright', 'test', '--config', 'tests/auth/playwright.config.ts'],
 };
 const [command, ...args] = commands[process.argv[2]];
-const result = spawnSync(command, args, {
+const result = spawnSync(command, [...args, ...process.argv.slice(3)], {
   stdio: 'inherit',
   env: { ...process.env, BRIDGE_LOCAL_PUBLIC_KEY: PUBLISHABLE_KEY, ANTHROPIC_API_KEY: '' },
 });

@@ -30,7 +30,7 @@ async function account() {
   });
   if (error) throw Error(error.code);
   const id = data.user!.id;
-  return { c, id, repo: repository(c, id) };
+  return { c, id, email, password, repo: repository(c, id) };
 }
 function sample(owner: string) {
   const state = createPersonalState(owner);
@@ -178,4 +178,59 @@ it('refreshes and rejects a still-unexpired token after logout', async () => {
   expect((await a.c.auth.signOut({ scope: 'local' })).error).toBeNull();
   expect((await old.rpc('bridge_load', { actor: a.id })).error).toBeTruthy();
   expect((await old.from('profiles').select()).data).toEqual([]);
+});
+
+it('commits duplicate imports once and rejects mismatched replays or stale imports', async () => {
+  const { repo, id } = await account();
+  const empty = value(await repo.load());
+  const data = sample(id);
+  const key = crypto.randomUUID();
+  const saved = value(await repo.save(data, empty.revision, key, true));
+  expect(value(await repo.save(data, null, key, true))).toBe(saved);
+  data.profile.major = 'Other';
+  expect(await repo.save(data, saved, key, true)).toEqual({ ok: false, error: 'conflict' });
+  expect(await repo.save(data, null, crypto.randomUUID(), true)).toEqual({
+    ok: false,
+    error: 'conflict',
+  });
+  expect(value(await repo.load()).revision).toBe(saved);
+  value(await repo.clear());
+  expect((await repo.save(data, saved, key, true)).ok).toBe(false);
+});
+it('two independent logins restore progress, deduplicate lost acknowledgments and enforce CAS', async () => {
+  const { repo, id, email, password } = await account();
+  const second = client();
+  expect((await second.auth.signInWithPassword({ email, password })).error).toBeNull();
+  const peer = repository(second, id);
+  value(await repo.load());
+  const data = sample(id);
+  const op = crypto.randomUUID();
+  const token = value(await repo.save(data, null, op));
+  expect(value(await peer.load()).revision).toBe(token);
+  expect(value(await repo.save(data, null, op))).toBe(token);
+  const results = await Promise.all([repo.save(data, token), peer.save(data, token)]);
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  expect(results).toContainEqual({ ok: false, error: 'conflict' });
+});
+it('only a new same-owner password session may delete and every old session loses access', async () => {
+  const { repo, id, c, email, password } = await account();
+  value(await repo.load());
+  const payload = sample(id);
+  const expected = value(await repo.save(payload, null));
+  const challenge = (await c.rpc('bridge_begin_deletion')).data;
+  expect(challenge).toBeTruthy();
+  for (const who of [client(), c, b.c])
+    expect((await who.rpc('bridge_delete_account', { challenge })).error).toBeTruthy();
+  const fresh = client();
+  expect((await fresh.auth.signInWithPassword({ email, password })).error).toBeNull();
+  expect((await fresh.rpc('bridge_delete_account', { challenge })).data).toBe(true);
+  for (const who of [c, fresh]) {
+    expect((await who.rpc('bridge_load', { actor: id })).error).toBeTruthy();
+    for (const revision of [null, expected])
+      expect(
+        (await who.rpc('bridge_write', { actor: id, payload, expected: revision })).error,
+      ).toBeTruthy();
+    expect((await who.auth.refreshSession()).error).toBeTruthy();
+  }
+  expect((await client().auth.signInWithPassword({ email, password })).error).toBeTruthy();
 });

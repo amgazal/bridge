@@ -13,7 +13,7 @@ const client = createClient(url, key, {
 const recovery = () =>
   createClient(url, key, {
     auth: {
-      storageKey: 'bridge.recovery',
+      storageKey: 'bridge.recovery.' + crypto.randomUUID(),
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false,
@@ -22,6 +22,8 @@ const recovery = () =>
 
 interface Verified {
   email: string;
+  signal: AbortSignal;
+  db: typeof client;
   repository: ProgressRepository;
 }
 
@@ -75,7 +77,12 @@ export default function Accounts({ children }: { children: ReactNode }) {
         const db = createClient(url, key, {
           accessToken: async () => (signal.aborted ? null : token!),
         });
-        setAccount({ email: user.email, repository: supabaseRepository(db, user.id, signal) });
+        setAccount({
+          email: user.email,
+          signal,
+          db,
+          repository: supabaseRepository(db, user.id, signal, expire),
+        });
       } catch {
         if (scope === generation) expire();
       }
@@ -88,6 +95,9 @@ export default function Accounts({ children }: { children: ReactNode }) {
         setAccount(null);
         return;
       }
+      // Refocusing an offline tab must not destroy a verified, unexpired draft.
+      if (!navigator.onLine && token === session.access_token && identity === session.user.id)
+        return;
       if (
         identity !== session.user.id ||
         (event === 'SIGNED_IN' && token !== session.access_token)
@@ -122,7 +132,9 @@ export default function Accounts({ children }: { children: ReactNode }) {
       </main>
     );
   return (
-    <AccountContext value={{ client, recovery, email: account?.email }}>
+    <AccountContext
+      value={{ client, recovery, email: account?.email, signal: account?.signal, db: account?.db }}
+    >
       <BridgeProvider key={account?.repository.owner ?? 'guest'} repository={account?.repository}>
         {children}
       </BridgeProvider>
