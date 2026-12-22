@@ -10,6 +10,7 @@ import { NextActionCard } from '../../components/NextAction';
 import { TrustBadge } from '../../components/TrustBadge';
 import { TrustNote } from '../../components/TrustNote';
 import { BAND_LABEL } from '../../data/readiness';
+import { ReminderPanel } from './ReminderPanel';
 import { useActiveWorkflow } from '../../hooks/useActiveWorkflow';
 import { useBridge } from '../../hooks/useBridge';
 import { daysUntil, formatDateLong, pluralize } from '../../utils/format';
@@ -70,6 +71,7 @@ export function DashboardPage() {
         <div className="stack-5">
           {/* 1 — Your next action */}
           {nextAction ? <NextActionCard action={nextAction} workflow={workflow} /> : null}
+          {isCpt ? <ReminderPanel /> : null}
 
           {/* 2 — Current journey + 3 — Progress */}
           <Card>

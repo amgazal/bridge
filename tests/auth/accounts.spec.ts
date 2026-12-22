@@ -370,3 +370,43 @@ test('failed hydration blocks writes and retry restores saved progress', async (
   await button(page, 'Retry loading').click();
   await expect(page.locator('input').nth(1)).toHaveValue('Restored example');
 });
+
+test('dashboard reminder consent, timezone, edit, withdrawal and cancellation', async ({
+  page,
+}) => {
+  await signup(page);
+  await profile(page, 'Synthetic preparation');
+  await expect(page.getByText('Saved to account')).toBeVisible();
+  await page.goto('/dashboard');
+  await button(page, 'Add reminder').click();
+  const panel = page.locator('.reminders');
+  await panel.getByLabel('Reminder', { exact: true }).fill('Synthetic check');
+  const future = (hours: number) =>
+    new Date(Date.now() + hours * 3600000).toISOString().slice(0, 16);
+  await panel.getByLabel('Date and time').fill(future(12));
+  await panel.getByLabel('Timezone').selectOption('UTC');
+  await expect(button(page, 'Create reminder')).toBeDisabled();
+  await panel.getByRole('checkbox').check();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include('.reminders')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze()
+    ).violations.map((v) => v.id),
+  ).toEqual([]);
+  await button(page, 'Create reminder').click();
+  await expect(panel.getByText('Synthetic check')).toBeVisible();
+  await panel.getByRole('button', { name: 'Edit', exact: true }).click();
+  await panel.getByLabel('Reminder', { exact: true }).fill('Rescheduled check');
+  await panel.getByLabel('Date and time').fill(future(24));
+  await button(page, 'Save changes').click();
+  await expect(panel.getByText('Rescheduled check')).toBeVisible();
+  await page.reload();
+  await panel.getByRole('button', { name: 'Edit', exact: true }).click();
+  await panel.getByRole('checkbox').uncheck();
+  await button(page, 'Save changes').click();
+  await expect(panel.getByText('Notifications off')).toBeVisible();
+  await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(panel.getByText('Cancelled')).toBeVisible();
+});

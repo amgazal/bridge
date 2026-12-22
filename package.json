@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b && tsc -p tsconfig.tests.json",
+    "typecheck": "tsc -b && tsc -p tsconfig.tests.json && tsc -p tsconfig.functions.json",
     "lint": "oxlint",
+    "dispatch:reminders": "node --experimental-strip-types scripts/dispatch-reminders.mts",
     "preview": "vite preview",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.120.0",
+    "@amgazal/relay-sdk": "file:vendor/relay-sdk",
     "@supabase/supabase-js": "^2.121.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

@@ -1,0 +1,76 @@
+.reminders {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.reminders .card__header {
+  margin-bottom: 0;
+}
+
+.reminder-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--s-3);
+}
+
+.reminder-row__details,
+.reminder-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.reminder-row__details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.reminder-row__details > span {
+  color: var(--c-ink-muted);
+  font-size: var(--t-small);
+}
+
+.reminder-status {
+  font-weight: 600;
+}
+
+.reminder-status--failed,
+.reminder-status--cancelling {
+  color: var(--c-warn);
+}
+
+.reminder-status--delivered {
+  color: var(--c-ok);
+}
+
+.reminder-form {
+  display: grid;
+  gap: var(--s-3);
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--s-4);
+}
+
+.reminder-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  font-size: var(--t-small);
+}
+
+.reminder-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+@media (max-width: 36rem) {
+  .reminder-row {
+    flex-direction: column;
+  }
+}

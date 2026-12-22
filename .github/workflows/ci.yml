@@ -5,7 +5,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +22,24 @@ jobs:
       - run: npm run db:start
       - run: npm run db:reset
       - run: npm run test:sql
-      - run: npm run test:db
+      - uses: actions/checkout@v4
+        with:
+          repository: amgazal/relay-queue
+          ref: 477500f1b1f5eb0e3435b331dd39f6beae58426d
+          persist-credentials: false
+          path: .relay-ci
+      - name: Verify pinned SDK and start disposable Relay API without a worker
+        run: |
+          test "$(git -C .relay-ci rev-parse HEAD)" = 477500f1b1f5eb0e3435b331dd39f6beae58426d
+          cmp vendor/relay-sdk/index.js .relay-ci/packages/relay-sdk/index.js
+          cmp vendor/relay-sdk/index.d.ts .relay-ci/packages/relay-sdk/index.d.ts
+          docker compose -p bridge-relay-ci -f .relay-ci/compose.yaml up --build -d --wait api
+      - name: Database, signed fixtures and real app-scoped Relay API
+        run: npm run test:db
+        env:
+          BRIDGE_RELAY_CI: '1'
+      - if: always() && hashFiles('.relay-ci/compose.yaml') != ''
+        run: docker compose -p bridge-relay-ci -f .relay-ci/compose.yaml down --volumes
       - run: npm run test:auth
       - if: always()
         run: npm run db:stop

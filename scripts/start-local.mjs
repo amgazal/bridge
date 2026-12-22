@@ -24,8 +24,9 @@ if (
   ![57321, 57322, 57324].every((p) => ports.stdout.includes('127.0.0.1:' + p + '->')) ||
   /0\.0\.0\.0:|\[::\]:/.test(ports.stdout)
 ) {
-  console.warn(
-    'WARNING: Docker may expose local Auth, database and inbox to your network. Use only an isolated trusted network and synthetic data. Set Docker Desktop to Localhost by default, then stop and restart Bridge.',
+  spawnSync('supabase',['stop'],{stdio:'ignore'});
+  throw new Error(
+    'Cannot verify loopback-only publishing. Requested stack shutdown. Verify Docker bindings before retrying.',
   );
 }
 console.log('Bridge API, database and development inbox are running.');
