@@ -1,3 +1,4 @@
+import { questionState } from '../../domain/workflow';
 import type { BridgeState, GuidedAnswers, ProgressSummary } from '../../types';
 import { validateInternship, validateProfile } from '../../utils/validation';
 import { CPT_REQUIRED_QUESTION_IDS, CPT_WORKSHEET_QUESTIONS } from './worksheet';
@@ -8,8 +9,6 @@ export function supportsPilot(profile: BridgeState['profile']) {
     profile.immigrationStatus === 'F-1'
   );
 }
-
-const uncertain = (answer: string) => /\b(?:not[ -]sure|unsure|don.t know|idk)\b/i.test(answer);
 
 const PROFILE_LABELS: Record<string, string> = {
   university: 'University',
@@ -82,24 +81,24 @@ export function confirmationItems(state: BridgeState): {
     (question) =>
       question.needsAuthorityConfirmation ||
       state.cpt.flaggedForAdviser.includes(question.id) ||
-      uncertain(state.cpt.worksheet[question.id] ?? ''),
+      questionState(state.cpt, question.id).response === 'uncertain',
   ).map((question) => {
-    const answer = (state.cpt.worksheet[question.id] ?? '').trim();
-    const unsure = uncertain(answer);
-    const flagged = state.cpt.flaggedForAdviser.includes(question.id);
-
+    const { response, followUp } = questionState(state.cpt, question.id);
+    const flagged = followUp === 'flagged';
     let reason =
       question.guidance.authorityConfirmation ?? 'You flagged this to raise with Cornell.';
     if (flagged) reason = 'You flagged this to raise with your adviser.';
-    else if (unsure)
+    else if (followUp === 'resolved')
+      reason = 'You marked this discussion as resolved. This does not record an official decision.';
+    else if (response === 'uncertain')
       reason = 'You answered “not sure” — Cornell can confirm this from your record.';
-    else if (!answer) reason = 'Not answered yet. Cornell confirms this item.';
+    else if (response === 'unanswered') reason = 'Not answered yet. Cornell confirms this item.';
 
     return {
       id: question.id,
       label: question.label,
       reason,
-      answered: Boolean(answer) && !unsure && !flagged,
+      answered: response === 'answered' && !flagged,
     };
   });
 }

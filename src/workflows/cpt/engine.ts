@@ -1,3 +1,4 @@
+import { currentAnalysis } from '../../domain/workflow';
 import { OFFER_CHECK_BY_ID } from '../../data/offerCheckDefinitions';
 import type { BridgeState } from '../../types';
 import { daysUntil, formatDateLong, pluralize } from '../../utils/format';
@@ -35,7 +36,7 @@ function getNextAction(state: BridgeState): NextAction {
   const profile = profileProgress(state);
   const internship = internshipProgress(state);
   const worksheet = worksheetProgress(state.cpt.worksheet);
-  const analysis = state.cpt.offerLetter.analysis;
+  const analysis = currentAnalysis(state.cpt);
 
   if (!profile.isComplete) {
     return {
@@ -183,7 +184,7 @@ function getNextAction(state: BridgeState): NextAction {
 function buildPathway(state: BridgeState): PathwayStage[] {
   const internship = internshipProgress(state);
   const worksheet = worksheetProgress(state.cpt.worksheet);
-  const analysis = state.cpt.offerLetter.analysis;
+  const analysis = currentAnalysis(state.cpt);
   const { offerLetterReceived, role, employer, startDate } = state.cpt.internship;
 
   const outcomes: Record<string, StageOutcome> = {};
@@ -344,7 +345,7 @@ function progress(state: BridgeState): ProgressReading {
 function blockers(state: BridgeState): DashboardItem[] {
   const items: DashboardItem[] = [];
   const internship = internshipProgress(state);
-  const analysis = state.cpt.offerLetter.analysis;
+  const analysis = currentAnalysis(state.cpt);
 
   if (state.cpt.internship.offerLetterReceived === 'no') {
     items.push({
@@ -376,7 +377,7 @@ function blockers(state: BridgeState): DashboardItem[] {
 
 function checked(state: BridgeState): DashboardItem[] {
   const items: DashboardItem[] = [];
-  const analysis = state.cpt.offerLetter.analysis;
+  const analysis = currentAnalysis(state.cpt);
 
   if (analysis) {
     items.push({

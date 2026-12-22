@@ -16,7 +16,7 @@ import { CPT_SECTION_OFFSETS, CPT_WORKSHEET_SECTIONS } from '../../workflows/cpt
 import './cptPrep.css';
 
 export function CptPrepPage() {
-  const { state, setWorksheetAnswer, toggleAdviserFlag } = useBridge();
+  const { state, setWorksheetAnswer, toggleAdviserFlag, resolveQuestion } = useBridge();
   const { workflow } = useActiveWorkflow();
 
   const context: PrefillContext = useMemo(
@@ -78,9 +78,9 @@ export function CptPrepPage() {
           <GuidedForm
             sections={CPT_WORKSHEET_SECTIONS}
             sectionOffsets={CPT_SECTION_OFFSETS}
-            answers={state.cpt.worksheet}
+            progress={state.cpt}
             context={context}
-            flagged={state.cpt.flaggedForAdviser}
+            onResolve={resolveQuestion}
             authorityLabel="Cornell"
             onChange={setWorksheetAnswer}
             onToggleFlag={toggleAdviserFlag}

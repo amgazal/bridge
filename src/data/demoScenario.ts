@@ -1,5 +1,10 @@
 import type { BridgeState } from '../types';
-import { EMPTY_CPT, EMPTY_OFFER_LETTER, STATE_VERSION } from '../state/initialState';
+import { createPersonalState } from '../state/initialState';
+
+const demo = createPersonalState(
+  '00000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000002',
+);
 
 /**
  * The demo student. Entirely fictional — a made-up person at a made-up company.
@@ -7,7 +12,7 @@ import { EMPTY_CPT, EMPTY_OFFER_LETTER, STATE_VERSION } from '../state/initialSt
  * without typing for two minutes.
  */
 export const DEMO_STATE: BridgeState = {
-  version: STATE_VERSION,
+  ...demo,
   activeWorkflow: 'cpt',
   demoMode: true,
   profile: {
@@ -20,7 +25,7 @@ export const DEMO_STATE: BridgeState = {
     expectedGraduation: '2028-05-20',
   },
   cpt: {
-    ...EMPTY_CPT,
+    ...demo.cpt,
     internship: {
       employer: 'Northwind Analytics',
       role: 'Data Analytics Intern',
@@ -35,10 +40,6 @@ export const DEMO_STATE: BridgeState = {
         'Build and maintain reporting pipelines for the Insights team, write SQL against the customer data warehouse, and analyze product usage trends.',
       offerLetterReceived: 'yes',
     },
-    offerLetter: EMPTY_OFFER_LETTER,
-    worksheet: {},
-    reviewedRequirements: false,
-    flaggedForAdviser: [],
   },
 };
 

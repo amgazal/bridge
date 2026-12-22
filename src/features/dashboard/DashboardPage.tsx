@@ -1,3 +1,4 @@
+import { currentAnalysis } from '../../domain/workflow';
 import { useMemo } from 'react';
 import { AppShell, PageHeader, WorkflowBreadcrumb } from '../../components/AppShell';
 import { Badge, type BadgeTone } from '../../components/Badge';
@@ -46,7 +47,7 @@ export function DashboardPage() {
   const profile = profileProgress(state);
   const internship = internshipProgress(state);
   const worksheet = worksheetProgress(state.cpt.worksheet);
-  const analysis = state.cpt.offerLetter.analysis;
+  const analysis = currentAnalysis(state.cpt);
   const dates = suppliedDates(state);
 
   return (

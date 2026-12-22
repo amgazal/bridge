@@ -1,3 +1,4 @@
+import { currentAnalysis } from '../../domain/workflow';
 import { useState, useEffect, useRef } from 'react';
 import { AppShell, PageHeader, WorkflowBreadcrumb } from '../../components/AppShell';
 import { Badge } from '../../components/Badge';
@@ -23,35 +24,46 @@ import { AnalyzingPanel } from './AnalyzingPanel';
 import './offerChecker.css';
 
 export function OfferCheckerPage() {
-  const { state, saveOfferLetter, clearOfferLetter } = useBridge();
+  const { state, saveOfferLetter, clearOfferLetter, beginAnalysis } = useBridge();
   const [draft, setDraft] = useState(state.cpt.offerLetter.text);
   const [sample, setSample] = useState<OfferLetterAnalysis | null>(null);
   const text = sample ? DEMO_OFFER_LETTER : draft;
   const [usedDemo, setUsedDemo] = useState(state.cpt.offerLetter.usedDemoLetter);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const analysis = sample ?? state.cpt.offerLetter.analysis;
+  const analysis = sample ?? currentAnalysis(state.cpt);
   const trimmed = text.trim();
 
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
 
-  function record(letter: string, result: OfferLetterAnalysis, isDemo: boolean) {
+  function record(
+    letter: string,
+    result: OfferLetterAnalysis,
+    isDemo: boolean,
+    commit = saveOfferLetter,
+  ) {
     if (isDemo && !state.demoMode) {
       setSample(result);
       return;
     }
-    saveOfferLetter({ text: letter, analysis: result, usedDemoLetter: isDemo });
+    commit({ text: letter, analysis: result, usedDemoLetter: isDemo });
   }
 
-  function checkLocally(letter: string, isDemo: boolean, fallbackReason?: string) {
+  function checkLocally(
+    letter: string,
+    isDemo: boolean,
+    fallbackReason?: string,
+    commit = saveOfferLetter,
+  ) {
     const result = analyzeOfferLetter(letter, state.cpt.internship, !isDemo);
-    record(letter, { ...result, fallbackReason }, isDemo);
+    record(letter, { ...result, fallbackReason }, isDemo, commit);
   }
 
   async function sendToClaude() {
     if (isAnalyzing || trimmed.length < MIN_LETTER_CHARS || trimmed.length > MAX_LETTER_CHARS)
       return;
+    const commit = beginAnalysis();
     const request = new AbortController();
     pending.current = request;
     setIsAnalyzing(true);
@@ -60,13 +72,14 @@ export function OfferCheckerPage() {
       if (request.signal.aborted) return;
       const result = toOfferLetterAnalysis(ai, 'Claude');
       if (!usedDemo) result.consistencyNotes = buildConsistencyNotes(text, state.cpt.internship);
-      record(text, result, usedDemo);
+      record(text, result, usedDemo, commit);
     } catch (error) {
       if (request.signal.aborted) return;
       checkLocally(
         text,
         usedDemo,
         error instanceof AiAnalysisError ? error.message : FALLBACK_REASON.unreachable,
+        commit,
       );
     } finally {
       if (!request.signal.aborted) setIsAnalyzing(false);
@@ -126,7 +139,8 @@ export function OfferCheckerPage() {
               disabled={isAnalyzing}
               placeholder="Paste the full text of your offer letter here — including the letterhead at the top and the signature block at the bottom."
               onChange={(event) => {
-                if (analysis) clearOfferLetter();
+                // A draft is a single revision until checked. Its keystrokes stay in the editor.
+                if (analysis || !draft) clearOfferLetter();
                 setSample(null);
                 setDraft(event.target.value);
                 setUsedDemo(false);

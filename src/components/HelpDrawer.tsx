@@ -11,6 +11,7 @@ interface HelpDrawerProps {
   onClose: () => void;
   /** Lets the student mark the item to raise with an adviser. */
   flagged: boolean;
+  onResolve?: () => void;
   onToggleFlag: () => void;
 }
 
@@ -28,10 +29,11 @@ export function HelpDrawer({
   open,
   onClose,
   flagged,
+  onResolve,
   onToggleFlag,
 }: HelpDrawerProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const drawer = useRef<HTMLElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -43,7 +45,9 @@ export function HelpDrawer({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === CLOSE_KEY) onClose();
       if (event.key !== 'Tab' || !drawer.current) return;
-      const controls = drawer.current.querySelectorAll<HTMLElement>('button:enabled, input:enabled');
+      const controls = drawer.current.querySelectorAll<HTMLElement>(
+        'button:enabled, input:enabled',
+      );
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (document.activeElement === (event.shiftKey ? first : last)) {
@@ -72,7 +76,7 @@ export function HelpDrawer({
   return (
     <>
       <div className="drawer__backdrop" onClick={onClose} />
-      <aside
+      <div
         ref={drawer}
         className="drawer"
         role="dialog"
@@ -130,6 +134,18 @@ export function HelpDrawer({
               <input type="checkbox" checked={flagged} onChange={onToggleFlag} />
               Flag this to raise with my adviser
             </label>
+            {flagged && onResolve && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  onResolve();
+                  onClose();
+                }}
+              >
+                Mark discussion resolved
+              </Button>
+            )}
           </div>
         </div>
 
@@ -138,7 +154,7 @@ export function HelpDrawer({
             Close
           </Button>
         </footer>
-      </aside>
+      </div>
     </>
   );
 }

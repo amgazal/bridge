@@ -114,7 +114,12 @@ export interface OfferLetterAnalysis {
   nextAction?: string;
 }
 
-export interface OfferLetterState {
+export interface AnalysisRevision {
+  documentRevision: number;
+  inputRevision: number;
+}
+
+export interface OfferLetterState extends AnalysisRevision {
   text: string;
   analyzedAt: string | null;
   analysis: OfferLetterAnalysis | null;
@@ -179,23 +184,43 @@ export interface ProgressSummary {
   missingLabels: string[];
 }
 
-/* ------------------------------- Persisted state ------------------------------- */
+/** The owner is the local profile, never an authentication credential. */
+export interface WorkflowInstance<Definition extends WorkflowId> {
+  instanceId: string;
+  ownerId: string;
+  definitionId: Definition;
+}
 
-/** Everything the CPT journey collects. Each future journey gets its own slice. */
-export interface CptWorkflowState {
+export interface WorksheetProgress {
+  worksheet: GuidedAnswers;
+  flaggedForAdviser: string[];
+  resolvedQuestions: string[];
+}
+
+export interface AdviserQuestion {
+  id: string;
+  response: 'unanswered' | 'answered' | 'uncertain';
+  followUp: 'none' | 'flagged' | 'resolved';
+}
+
+export interface CptPreparation extends WorksheetProgress, AnalysisRevision {
   internship: InternshipInfo;
   offerLetter: OfferLetterState;
-  worksheet: GuidedAnswers;
   reviewedRequirements: boolean;
-  /** Question ids the student flagged to raise with an adviser. */
-  flaggedForAdviser: string[];
 }
+
+export type CptWorkflowState = WorkflowInstance<'cpt'> & CptPreparation;
+
+/** Extend the union only when a definition has a working engine. */
+export type PersonalWorkflow = CptWorkflowState;
 
 export interface BridgeState {
   version: number;
-  activeWorkflow: WorkflowId | null;
+  activeWorkflow: PersonalWorkflow['definitionId'] | null;
   demoMode: boolean;
-  /** Shared student information, reused by every journey. */
+  profileId: string;
   profile: StudentProfile;
+  /** The selected instance is stored once, separately from the inactive instances. */
   cpt: CptWorkflowState;
+  otherInstances: PersonalWorkflow[];
 }

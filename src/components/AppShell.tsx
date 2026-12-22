@@ -42,17 +42,22 @@ export function DemoBanner() {
 }
 
 export function Masthead({ showNav = true }: { showNav?: boolean }) {
-  const { state, storageError } = useBridge();
+  const { state, persistenceError } = useBridge();
   const { workflow, isActive } = useActiveWorkflow();
   const navItems = useNavItems();
   const category = getCategory(workflow.categoryId);
 
   return (
     <>
-      {storageError && (
+      {persistenceError && (
         <p className="container" role="alert">
-          Browser storage failed. Changes may be lost and older data may remain. Check site storage
-          permissions and retry saving or clearing your data.
+          {persistenceError === 'conflict'
+            ? 'Progress changed in another tab. These edits are unsaved. Review your changes before reloading.'
+            : persistenceError === 'unsupported'
+              ? 'This progress was saved by a newer version of Bridge. Use that version to continue.'
+              : persistenceError === 'invalid'
+                ? 'Some progress could not be read or saved. Please review your answers.'
+                : 'Browser storage failed. Changes may be lost and older data may remain. Check site storage permissions and retry saving or clearing your data.'}
         </p>
       )}
       <DemoBanner />
