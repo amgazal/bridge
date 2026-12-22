@@ -110,3 +110,10 @@ it('rejects an impossible date within a letter', () => {
     analyzeOfferLetter(invalid, internship).checks.find((c) => c.id === 'start-date')?.status,
   ).not.toBe('present');
 });
+
+it('requires another check for legacy results with an unresolved mismatch', () => {
+  const state = prepared();
+  state.cpt.offerLetter.analysis!.consistencyNotes = ['Review the dates.'];
+  expect(engine.getNextAction(state).id).toBe('check-offer-letter');
+  expect(engine.progress(state).completed).toBeLessThan(4);
+});

@@ -1,5 +1,7 @@
 import type { CheckStatus, ReadinessBand } from '../types/index.ts';
 
+export const ANALYSIS_VERSIONS = { contractVersion: 2, implementationVersion: 2 } as const;
+
 /** Counts describe document completeness only. An unclear item always needs review. */
 export function readiness(checks: readonly { status: CheckStatus }[]) {
   const count = (status: CheckStatus) => checks.filter((check) => check.status === status).length;

@@ -103,6 +103,8 @@ export interface OfferLetterAnalysis {
   missingCount: number;
   /** Cross-checks against what the student typed into Bridge. */
   consistencyNotes: string[];
+  contractVersion?: 2;
+  implementationVersion?: 2;
   source: AnalysisSource;
   /** Model id when `source` is `claude`. */
   model?: string;

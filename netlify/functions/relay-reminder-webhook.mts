@@ -1,3 +1,4 @@
+import { readBoundedBody } from './shared/body.ts';
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import type { Config } from '@netlify/functions';
@@ -13,36 +14,6 @@ function response(status: number): Response {
   });
 }
 
-async function readBoundedBody(request: Request): Promise<Uint8Array | null> {
-  const declared = request.headers.get('content-length');
-  if (declared && Number(declared) > MAX_BODY_BYTES) return null;
-  if (!request.body) return new Uint8Array();
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > MAX_BODY_BYTES) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const body = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return body;
-}
-
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') return response(405);
   if (
@@ -54,7 +25,7 @@ export default async function handler(request: Request): Promise<Response> {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!secret || !url || !serviceKey) return response(503);
 
-  const body = await readBoundedBody(request);
+  const body = await readBoundedBody(request, MAX_BODY_BYTES);
   if (!body) return response(413);
   const verified = verifyReminderWebhook(body, request.headers, secret);
   if (!verified.ok) {

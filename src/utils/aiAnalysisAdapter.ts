@@ -1,7 +1,7 @@
 import type { AiAnalysis } from '../types/aiAnalysis';
 import { OFFER_CHECK_BY_ID } from '../data/offerCheckDefinitions';
 import type { OfferCheckResult, OfferLetterAnalysis } from '../types';
-import { readiness } from './readiness';
+import { readiness, ANALYSIS_VERSIONS } from './readiness';
 
 /**
  * Maps a validated Claude result onto the shape the existing UI already
@@ -31,6 +31,7 @@ export function toOfferLetterAnalysis(ai: AiAnalysis, model: string): OfferLette
     checks,
     // Cross-checking against entered details stays a local, deterministic job.
     consistencyNotes: [],
+    ...ANALYSIS_VERSIONS,
     source: 'claude',
     model,
   };

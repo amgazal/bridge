@@ -7,35 +7,13 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import { z } from 'zod';
+import { ReminderListSchema, type Reminder } from '../../domain/reminders';
 import { AccountContext } from '../../auth/context';
 import { Button } from '../../components/Button';
 import { Card, CardHeader } from '../../components/Card';
 import { useBridge } from '../../hooks/useBridge';
 import './reminders.css';
 
-const ReminderSchema = z.object({
-  id: z.string().uuid(),
-  instance_id: z.string().uuid(),
-  title: z.string(),
-  scheduled_local: z.string(),
-  time_zone: z.string(),
-  scheduled_at: z.string(),
-  notification_consent: z.boolean(),
-  revision: z.number().int().positive(),
-  status: z.enum([
-    'scheduled',
-    'notifications_off',
-    'dispatching',
-    'queued',
-    'cancelling',
-    'delivered',
-    'cancelled',
-    'failed',
-  ]),
-});
-const ReminderListSchema = z.array(ReminderSchema);
-type Reminder = z.infer<typeof ReminderSchema>;
 type Draft = { title: string; localTime: string; timeZone: string; consent: boolean };
 
 const STATUS_LABEL: Record<Reminder['status'], string> = {

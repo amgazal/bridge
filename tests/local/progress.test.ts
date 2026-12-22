@@ -51,6 +51,8 @@ function sample(owner: string) {
           documentRevision: 0,
           inputRevision: 0,
           source: 'local',
+          contractVersion: 2,
+          implementationVersion: 2,
           usedDemoLetter: false,
           mismatch: false,
           statuses: Object.fromEntries(REQUIREMENT_IDS.map((k) => [k, 'present'])),
@@ -104,6 +106,23 @@ it.each(tables)('%s reads are isolated and all direct writes denied', async (tab
       }
     }
   }
+});
+it('checks export authorization and versioned sanitized findings', async () => {
+  const current = value(await a.repo.load());
+  const result = await a.c.rpc('bridge_export', { actor: a.id });
+  expect(result.error).toBeNull();
+  expect(result.data.snapshot.cpt.result).toMatchObject({
+    contractVersion: 2,
+    implementationVersion: 2,
+  });
+  for (const other of [client(), b.c])
+    expect((await other.rpc('bridge_export', { actor: a.id })).error).toBeTruthy();
+  expect((await b.c.rpc('bridge_export', { actor: b.id })).data.reminders).toEqual([]);
+  const payload = personalSnapshot(current.state);
+  Object.assign(payload.cpt.result!, { implementationVersion: 3 });
+  expect(
+    (await a.c.rpc('bridge_write', { actor: a.id, payload, expected: current.revision })).status,
+  ).toBe(422);
 });
 it('rejects anonymous and foreign RPCs and nested foreign owners', async () => {
   for (const c of [client(), b.c]) {

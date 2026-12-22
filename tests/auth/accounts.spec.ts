@@ -409,4 +409,15 @@ test('dashboard reminder consent, timezone, edit, withdrawal and cancellation', 
   await expect(panel.getByText('Notifications off')).toBeVisible();
   await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(panel.getByText('Cancelled')).toBeVisible();
+  await page.goto('/account');
+  const download = page.waitForEvent('download');
+  await button(page, 'Export saved progress').click();
+  const { readFile } = await import('node:fs/promises');
+  const file = await readFile(await (await download).path(), 'utf8');
+  expect(JSON.parse(file).reminders).toMatchObject([
+    { title: 'Rescheduled check', status: 'cancelled', notification_consent: false },
+  ]);
+  expect(file).not.toMatch(
+    /relay_job|event_id|access_token|refresh_token|password|lease_token|evidence/i,
+  );
 });

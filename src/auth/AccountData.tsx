@@ -1,3 +1,4 @@
+import { ReminderListSchema } from '../domain/reminders';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button';
 import { useBridge } from '../hooks/useBridge';
@@ -30,10 +31,15 @@ export function AccountData({ account }: { account: Account }) {
   const ready = view.status === 'saved' && !view.changed;
   async function download() {
     if (!db || !signal) return;
-    const result = await db.rpc('bridge_load', { actor: state.profileId }).abortSignal(signal);
+    const result = await db.rpc('bridge_export', { actor: state.profileId }).abortSignal(signal);
     if (signal.aborted) return;
     if (result.error || !result.data || !('snapshot' in result.data)) {
       setNotice('Export unavailable. Reconnect and retry.');
+      return;
+    }
+    const reminders = ReminderListSchema.safeParse(result.data.reminders);
+    if (!reminders.success) {
+      setNotice('Cannot verify reminders.');
       return;
     }
     const saved = hydrate(result.data.snapshot);
@@ -45,7 +51,11 @@ export function AccountData({ account }: { account: Account }) {
     const file = new Blob(
       [
         JSON.stringify(
-          { exportedAt: new Date(), progress: saved ? personalSnapshot(saved) : null },
+          {
+            exportedAt: new Date(),
+            reminders: reminders.data,
+            progress: saved ? personalSnapshot(saved) : null,
+          },
           null,
           2,
         ),
@@ -165,7 +175,7 @@ export function AccountData({ account }: { account: Account }) {
       )}
       <h2>Account data</h2>
       <p>
-        Download the last saved account progress. This private file may include personal details.
+        Download saved progress and reminders. This private file may include personal details.
         Unsaved edits are excluded.
       </p>
       <Button variant="secondary" onClick={download}>

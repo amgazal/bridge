@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite';
+import { MAX_BODY_BYTES } from './src/types/analysisLimits.ts';
 import react from '@vitejs/plugin-react';
 
 const FUNCTION_PATH = '/api/analyze-offer-letter';
@@ -26,16 +27,28 @@ function devFunctionsPlugin(): Plugin {
         void (async () => {
           try {
             const chunks: Buffer[] = [];
-            for await (const chunk of req) chunks.push(chunk as Buffer);
+            let size = 0;
+            for await (const chunk of req) {
+              size += chunk.length;
+              if (size > MAX_BODY_BYTES) {
+                res.statusCode = 413;
+                res.end();
+                return;
+              }
+              chunks.push(chunk as Buffer);
+            }
+            const abort = new AbortController();
+            res.once('close', () => abort.abort());
 
             const headers = new Headers();
             for (const [key, value] of Object.entries(req.headers)) {
               if (typeof value === 'string') headers.set(key, value);
             }
 
-            const request = new Request(`http://localhost${req.url}`, {
+            const request = new Request(`http://${req.headers.host}${req.url}`, {
               method: req.method ?? 'GET',
               headers,
+              signal: abort.signal,
               body: chunks.length > 0 ? Buffer.concat(chunks) : undefined,
             });
 
@@ -46,8 +59,8 @@ function devFunctionsPlugin(): Plugin {
             res.statusCode = response.status;
             response.headers.forEach((value, key) => res.setHeader(key, value));
             res.end(Buffer.from(await response.arrayBuffer()));
-          } catch (error) {
-            server.config.logger.error(`[dev-functions] ${String(error)}`);
+          } catch {
+            server.config.logger.error('[dev-functions] Analysis failed');
             res.statusCode = 500;
             res.setHeader('content-type', 'application/json');
             res.end(

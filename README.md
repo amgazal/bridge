@@ -88,11 +88,12 @@ Set `ANTHROPIC_API_KEY` in `.env` and restart the development server. The option
 | `npm run dev` | Start Vite and the local analysis endpoint |
 | `npm run build` | Type-check the app, Vite configuration, and function; build the frontend into `dist/` |
 | `npm run typecheck` | Run the TypeScript project checks |
+| `npm run eval:analysis` | Evaluate synthetic documents and mocked responses offline |
 | `npm run lint` | Run oxlint |
 | `npm run preview` | Serve the built frontend locally; does not run the analysis function |
 
 ## Data and deployment
 
-Profile, internship, worksheet, and saved offer-letter results and text are stored in the browser under `bridge.state`. There is no account or database sync. Selecting **Check my letter** or **Try demo offer letter** sends letter text to the analysis endpoint; when configured, the function forwards it to the Claude API. Profile and worksheet fields are not included in that request. API credentials stay on the server, and `.env` files are gitignored.
+Guest progress uses browser storage. Signed-in accounts can save progress and reminders in Supabase. The offer checker saves statuses and analysis metadata without the draft or evidence. **Check locally** and **Try demo offer letter** run on the device. **Send to Claude** submits the full text to Bridge’s server, which masks common contact and identifier patterns before forwarding the remaining text to Anthropic. Remove sensitive details first. See [analysis, evaluation and retention](docs/phase-6.md).
 
 [netlify.toml](netlify.toml) configures `npm run build`, the `dist/` publish directory, functions in `netlify/functions/`, and the single-page application routing fallback. Set `ANTHROPIC_API_KEY` in the Netlify server environment to enable hosted AI analysis.

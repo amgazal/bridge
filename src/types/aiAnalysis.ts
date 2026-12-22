@@ -5,6 +5,7 @@
  * bundle and the server function, and it must never pull in the Anthropic SDK.
  */
 
+import { documentChecks } from '../utils/offerLetterAnalyzer.ts';
 import { readiness } from '../utils/readiness.ts';
 
 export const REQUIREMENT_IDS = [
@@ -57,8 +58,7 @@ export type AnalyzeResponseBody =
   | { ok: false; code: AnalyzeErrorCode; message: string };
 
 /** Keeps prompt size — and cost — bounded. Typical offer letters are ~2–4k. */
-export const MAX_LETTER_CHARS = 20_000;
-export const MIN_LETTER_CHARS = 40;
+export {MAX_BODY_BYTES,SERVER_TIMEOUT_MS,MAX_LETTER_CHARS,MIN_LETTER_CHARS} from './analysisLimits.ts';
 
 /* ------------------------------- Validation ------------------------------- */
 
@@ -68,12 +68,21 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-function nullableString(value: unknown, max: number): string | null {
-  if (typeof value !== 'string') return null;
-  // Collapse newlines so multi-line excerpts read as one quoted line.
-  const trimmed = value.replace(/\s+/g, ' ').trim();
-  if (!trimmed) return null;
-  return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
+// Require a quote from the matching local clause. A literal substring elsewhere
+// in the letter (e.g. the acceptance deadline) cannot establish a positive.
+function supports(id: RequirementId, quote: string, excerpt: string) {
+  const anchor = excerpt.replace(/\s+/g, ' ').trim();
+  if (!anchor) return false;
+  if (id === 'signature') {
+    const signer = excerpt
+      .split(/[,\n]/)
+      .map((v) => v.trim())
+      .filter(Boolean)[1];
+    return !!signer && quote.includes(signer) && (anchor.includes(quote) || quote.includes(anchor));
+  }
+  if (id === 'duties')
+    return quote.includes(anchor) || (anchor.includes(quote) && quote.split(' ').length >= 6);
+  return quote.includes(anchor);
 }
 
 /**
@@ -88,9 +97,21 @@ export function parseAiAnalysis(input: unknown, letterText: string): AiAnalysis 
   if (!input || typeof input !== 'object') return null;
   const raw = input as Record<string, unknown>;
 
-  if (!Array.isArray(raw.requirements)) return null;
-  if (!isNonEmptyString(raw.summary) || !isNonEmptyString(raw.nextAction)) return null;
+  if (
+    Object.keys(raw).length !== 4 ||
+    !Array.isArray(raw.requirements) ||
+    raw.requirements.length !== REQUIREMENT_IDS.length
+  )
+    return null;
+  if (
+    !isNonEmptyString(raw.summary) ||
+    !isNonEmptyString(raw.nextAction) ||
+    raw.nextAction.length > 500 ||
+    raw.summary.length > 500
+  )
+    return null;
 
+  const anchors = documentChecks(letterText);
   const document = letterText.replace(/\s+/g, ' ').trim();
   const score = raw.readinessScore;
   if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 100) return null;
@@ -108,19 +129,40 @@ export function parseAiAnalysis(input: unknown, letterText: string): AiAnalysis 
     const status = item.status as RequirementStatus;
     if (!STATUSES.includes(status)) return null;
 
-    if (!isNonEmptyString(item.explanation)) return null;
+    if (
+      Object.keys(item).length !== 5 ||
+      !(
+        item.actionNeeded === null ||
+        (typeof item.actionNeeded === 'string' && item.actionNeeded.length <= 500)
+      ) ||
+      !(item.evidence === null || typeof item.evidence === 'string')
+    )
+      return null;
+    if (!isNonEmptyString(item.explanation) || item.explanation.length > 500) return null;
 
-    if (item.evidence != null && typeof item.evidence !== 'string') return null;
-    const evidence = typeof item.evidence === 'string' ? item.evidence.replace(/\s+/g, ' ').trim() : '';
-    if (status === 'present' && !evidence) return null;
+    const evidence =
+      typeof item.evidence === 'string' ? item.evidence.replace(/\s+/g, ' ').trim() : '';
+    const anchor = anchors.find((c) => c.id === id)!;
+    if (status === 'missing' && evidence) return null;
+    if (
+      status === 'present' &&
+      (!evidence || anchor.status !== 'present' || !supports(id, evidence, anchor.evidence ?? ''))
+    )
+      return null;
+    if (
+      status === 'unclear' &&
+      evidence &&
+      (!anchor.evidence || !supports(id, evidence, anchor.evidence))
+    )
+      return null;
     if (evidence && (evidence.length > 240 || !document.includes(evidence))) return null;
 
     byId.set(id, {
       id,
       status,
       evidence: evidence || null,
-      explanation: item.explanation.trim(),
-      actionNeeded: status === 'present' ? null : nullableString(item.actionNeeded, 300),
+      explanation: 'Review this finding.',
+      actionNeeded: null,
     });
   }
 
@@ -130,27 +172,41 @@ export function parseAiAnalysis(input: unknown, letterText: string): AiAnalysis 
   return {
     requirements: REQUIREMENT_IDS.map((id) => byId.get(id)!),
     readinessScore: readiness([...byId.values()]).score,
-    summary: raw.summary.trim(),
-    nextAction: raw.nextAction.trim(),
+    summary: 'Document completeness only.',
+    nextAction: 'Review the findings.',
   };
 }
 
 /** Narrows an unknown fetch payload to the response union. */
-export function parseAnalyzeResponse(input: unknown, letterText: string): AnalyzeResponseBody | null {
+export function parseAnalyzeResponse(
+  input: unknown,
+  letterText: string,
+): AnalyzeResponseBody | null {
   if (!input || typeof input !== 'object') return null;
   const raw = input as Record<string, unknown>;
 
   if (raw.ok === true) {
     const analysis = parseAiAnalysis(raw.analysis, letterText);
     if (!analysis) return null;
-    return { ok: true, analysis, model: typeof raw.model === 'string' ? raw.model : 'unknown' };
+    return { ok: true, analysis, model: 'Claude' };
   }
 
-  if (raw.ok === false && isNonEmptyString(raw.code)) {
+  if (
+    raw.ok === false &&
+    isNonEmptyString(raw.code) &&
+    [
+      'not-configured',
+      'invalid-input',
+      'too-long',
+      'rate-limited',
+      'upstream-error',
+      'malformed-response',
+    ].includes(raw.code)
+  ) {
     return {
       ok: false,
       code: raw.code as AnalyzeErrorCode,
-      message: isNonEmptyString(raw.message) ? raw.message : 'Analysis failed.',
+      message: 'Analysis failed.',
     };
   }
 

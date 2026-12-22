@@ -12,14 +12,9 @@ import { OFFER_CHECKS } from '../../data/offerCheckDefinitions';
 import { useBridge } from '../../hooks/useBridge';
 import type { OfferLetterAnalysis } from '../../types';
 import { MIN_LETTER_CHARS, MAX_LETTER_CHARS } from '../../types/aiAnalysis';
-import { toOfferLetterAnalysis } from '../../utils/aiAnalysisAdapter';
-import {
-  AiAnalysisError,
-  FALLBACK_REASON,
-  requestAiAnalysis,
-} from '../../utils/aiOfferLetterClient';
+import { analyzeWithFallback } from '../../utils/aiOfferLetterClient';
 import { formatTimestamp, pluralize } from '../../utils/format';
-import { analyzeOfferLetter, buildConsistencyNotes } from '../../utils/offerLetterAnalyzer';
+import { analyzeOfferLetter } from '../../utils/offerLetterAnalyzer';
 import { AnalyzingPanel } from './AnalyzingPanel';
 import './offerChecker.css';
 
@@ -50,37 +45,26 @@ export function OfferCheckerPage() {
     commit({ text: letter, analysis: result, usedDemoLetter: isDemo });
   }
 
-  function checkLocally(
-    letter: string,
-    isDemo: boolean,
-    fallbackReason?: string,
-    commit = saveOfferLetter,
-  ) {
+  function checkLocally(letter: string, isDemo: boolean) {
     const result = analyzeOfferLetter(letter, state.cpt.internship, !isDemo);
-    record(letter, { ...result, fallbackReason }, isDemo, commit);
+    record(letter, result, isDemo);
   }
 
   async function sendToClaude() {
-    if (isAnalyzing || trimmed.length < MIN_LETTER_CHARS || trimmed.length > MAX_LETTER_CHARS)
+    if (isAnalyzing || trimmed.length < MIN_LETTER_CHARS || text.length > MAX_LETTER_CHARS)
       return;
     const commit = beginAnalysis();
     const request = new AbortController();
     pending.current = request;
     setIsAnalyzing(true);
     try {
-      const ai = await requestAiAnalysis(text, request.signal);
-      if (request.signal.aborted) return;
-      const result = toOfferLetterAnalysis(ai, 'Claude');
-      if (!usedDemo) result.consistencyNotes = buildConsistencyNotes(text, state.cpt.internship);
-      record(text, result, usedDemo, commit);
-    } catch (error) {
-      if (request.signal.aborted) return;
-      checkLocally(
+      const result = await analyzeWithFallback(
         text,
+        state.cpt.internship,
         usedDemo,
-        error instanceof AiAnalysisError ? error.message : FALLBACK_REASON.unreachable,
-        commit,
+        request.signal,
       );
+      if (result && !request.signal.aborted) record(text, result, usedDemo, commit);
     } finally {
       if (!request.signal.aborted) setIsAnalyzing(false);
     }
@@ -148,10 +132,12 @@ export function OfferCheckerPage() {
             />
 
             <p className="small muted" id="processing">
-              Check locally to keep the letter on this device. Send to Claude shares the full letter
-              with Bridge’s server and Anthropic for analysis. Remove sensitive details first.
-              Personal checks save statuses with your progress without letter text or excerpts. Samples
-              and demo changes are temporary.
+              Check locally to keep the letter on this device. Send to Claude sends your letter to
+              Bridge’s server. It masks common email addresses, US phone numbers and SSN patterns
+              before sharing the remaining text with Anthropic. Masking is incomplete. Remove
+              sensitive details first. Cancelling cannot recall text already sent. Personal checks
+              save statuses with your progress without letter text or excerpts. Samples and demo
+              changes are temporary.
             </p>
             <div className="paste-panel__actions">
               <Button
@@ -166,12 +152,23 @@ export function OfferCheckerPage() {
                 onClick={sendToClaude}
                 disabled={
                   trimmed.length < MIN_LETTER_CHARS ||
-                  trimmed.length > MAX_LETTER_CHARS ||
+                  text.length > MAX_LETTER_CHARS ||
                   isAnalyzing
                 }
               >
                 {isAnalyzing ? 'Analyzing…' : 'Send to Claude'}
               </Button>
+              {isAnalyzing && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    pending.current?.abort();
+                    setIsAnalyzing(false);
+                  }}
+                >
+                  Cancel analysis
+                </Button>
+              )}
               <Button variant="secondary" onClick={loadDemo} disabled={isAnalyzing}>
                 Try demo offer letter
               </Button>
@@ -186,7 +183,7 @@ export function OfferCheckerPage() {
             </div>
 
             <p className="small muted" style={{ marginTop: 'var(--s-4)' }}>
-              {trimmed.length > MAX_LETTER_CHARS
+              {text.length > MAX_LETTER_CHARS
                 ? 'This letter exceeds the AI limit. Use the local check. '
                 : ''}
               {trimmed.length < MIN_LETTER_CHARS

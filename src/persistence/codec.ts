@@ -46,15 +46,19 @@ const revision = z
   .nonnegative()
   .max(Number.MAX_SAFE_INTEGER - 1);
 const id = z.uuid();
-const resultSchema = z.object({
-  analyzedAt: z.iso.datetime(),
-  documentRevision: revision.optional(),
-  inputRevision: revision.optional(),
-  usedDemoLetter: z.boolean(),
-  source: z.enum(['local', 'claude']),
-  statuses: z.record(z.enum(REQUIREMENT_IDS), z.enum(['present', 'unclear', 'missing'])),
-  mismatch: z.boolean(),
-});
+const resultSchema = z
+  .object({
+    analyzedAt: z.iso.datetime(),
+    documentRevision: revision.optional(),
+    inputRevision: revision.optional(),
+    usedDemoLetter: z.boolean(),
+    source: z.enum(['local', 'claude']),
+    contractVersion: z.literal(2).optional(),
+    implementationVersion: z.literal(2).optional(),
+    statuses: z.record(z.enum(REQUIREMENT_IDS), z.enum(['present', 'unclear', 'missing'])),
+    mismatch: z.boolean(),
+  })
+  .refine((r) => !!r.contractVersion === !!r.implementationVersion);
 const cptSchema = z.object({
   instanceId: id.optional().catch(undefined),
   ownerId: id.optional().catch(undefined),
@@ -93,8 +97,17 @@ function restoreResult(result: z.infer<typeof resultSchema>): OfferLetterState {
     usedDemoLetter: result.usedDemoLetter,
     analysis: {
       ...readiness(checks),
+      ...(result.mismatch && checks.every((c) => c.status === 'present')
+        ? { band: 'almost' as const }
+        : {}),
       checks,
       source: result.source,
+      ...(result.contractVersion
+        ? {
+            contractVersion: result.contractVersion,
+            implementationVersion: result.implementationVersion,
+          }
+        : {}),
       consistencyNotes: result.mismatch
         ? ['Recheck the letter to review differences with your internship.']
         : [],
@@ -188,6 +201,12 @@ function encodeInstance(item: CptWorkflowState) {
     ? resultSchema.parse({
         analyzedAt: item.offerLetter.analyzedAt,
         source: analysis.source,
+        ...(analysis.contractVersion
+          ? {
+              contractVersion: analysis.contractVersion,
+              implementationVersion: analysis.implementationVersion,
+            }
+          : {}),
         usedDemoLetter: false,
         documentRevision: item.documentRevision,
         inputRevision: item.inputRevision,

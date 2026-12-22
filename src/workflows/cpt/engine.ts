@@ -1,6 +1,6 @@
 import { currentAnalysis } from '../../domain/workflow';
 import { OFFER_CHECK_BY_ID } from '../../data/offerCheckDefinitions';
-import type { BridgeState } from '../../types';
+import type { BridgeState, OfferLetterAnalysis } from '../../types';
 import { daysUntil, formatDateLong, pluralize } from '../../utils/format';
 import type {
   DashboardItem,
@@ -18,6 +18,11 @@ import {
   profileProgress,
   worksheetProgress,
 } from './progress';
+
+// Older checks could record a mismatch without identifying the affected item.
+function needsRecheck(analysis: OfferLetterAnalysis) {
+  return analysis.consistencyNotes.length > 0 && analysis.presentCount === analysis.checks.length;
+}
 
 interface StageOutcome {
   status: StageStatus;
@@ -88,7 +93,7 @@ function getNextAction(state: BridgeState): NextAction {
     };
   }
 
-  if (!analysis) {
+  if (!analysis || needsRecheck(analysis)) {
     return {
       id: 'check-offer-letter',
       title: 'Check your offer letter',
@@ -221,7 +226,7 @@ function buildPathway(state: BridgeState): PathwayStage[] {
       };
 
   /* 3 — Check offer letter */
-  if (!analysis) {
+  if (!analysis || needsRecheck(analysis)) {
     outcomes['check-offer-letter'] = {
       status: 'upcoming',
       detail: 'Paste your letter to see whether it contains everything Cornell will look for.',

@@ -276,3 +276,30 @@ test('mocked AI quotes stay in memory and the UI ignores unsupported model prose
   await expect(page.locator('body')).not.toContainText('unsupported claim');
   expect(await stored(page)).not.toMatch(/Daniel Okafor|unsupported claim|Dear Amara/);
 });
+
+test('cancelling an opted-in request leaves the draft available for local checking', async ({
+  page,
+}) => {
+  await seed(page, '/offer-letter');
+  let finish!: () => void;
+  const deferred = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  await page.route('**/api/analyze-offer-letter', async (route) => {
+    await deferred;
+    await route.fulfill({ status: 503, body: 'Synthetic failure' });
+  });
+  await page.locator('textarea').fill(letter);
+  const sent = page.waitForRequest('**/api/analyze-offer-letter');
+  await page.getByRole('button', { name: 'Send to Claude' }).click();
+  await sent;
+  await page.getByRole('button', { name: 'Cancel analysis' }).click();
+  finish();
+  await expect(page.locator('textarea')).toBeEnabled();
+  await expect(page.locator('.readiness')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check locally' }).click();
+  await expect(page.locator('.analysis-source')).toContainText('local');
+  await expect(page.locator('.readiness__fallback')).toHaveCount(0);
+  expect(await stored(page)).toContain('"contractVersion":2');
+  expect(await stored(page)).not.toMatch(/Daniel Okafor|evidence/);
+});

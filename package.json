@@ -11,6 +11,7 @@
     "dispatch:reminders": "node --experimental-strip-types scripts/dispatch-reminders.mts",
     "preview": "vite preview",
     "test": "vitest run tests/unit",
+    "eval:analysis": "vitest run tests/evaluation --reporter=verbose --silent=false",
     "test:e2e": "playwright test",
     "db:start": "node scripts/start-local.mjs",
     "db:stop": "supabase stop",

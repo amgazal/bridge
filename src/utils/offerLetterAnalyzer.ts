@@ -1,5 +1,5 @@
-import { readiness } from './readiness';
-import { OFFER_CHECKS } from '../data/offerCheckDefinitions';
+import { readiness, ANALYSIS_VERSIONS } from './readiness.ts';
+import { OFFER_CHECKS } from '../data/offerCheckDefinitions.ts';
 import type {
   CheckStatus,
   InternshipInfo,
@@ -7,7 +7,7 @@ import type {
   OfferCheckResult,
   OfferLetterAnalysis,
 } from '../types';
-import { formatDateLong, parseIsoDate, truncate } from './format';
+import { parseIsoDate } from './format.ts';
 
 /**
  * Deterministic, rule-based analysis. No model calls — every result here is
@@ -53,7 +53,7 @@ const DUTY_MARKERS =
   /\b(?:responsibilit(?:y|ies)|duties|scope of work|you will (?:be responsible|work on|support|help|build|develop|assist|conduct|analyze|design|perform)|your (?:role|work) will include|job description|day[- ]to[- ]day|key tasks|primary tasks|projects? include)\b/i;
 
 const SECTION_HEADINGS =
-  /^\s*(?:responsibilities|duties|role|position details|the role|what you.ll do|scope of work|about the role)\s*:?\s*$/gim;
+  /^\s*(?:responsibilities|duties|role|the role|what you.ll do|scope of work|about the role)\s*:?\s*$/gim;
 
 interface RuleOutcome {
   status: CheckStatus;
@@ -65,182 +65,153 @@ type Rule = (text: string) => RuleOutcome;
 
 /* ------------------------------- Helpers -------------------------------- */
 
-/**
- * Pulls a readable excerpt around a match. Snaps to word boundaries so quotes
- * never open mid-word ("…d we think you will be…"), and marks each trimmed end
- * with an ellipsis.
- */
-function windowAround(text: string, index: number, before = 90, after = 130): string {
-  const start = Math.max(0, index - before);
-  const end = Math.min(text.length, index + after);
-  let slice = text.slice(start, end);
-
-  if (start > 0) {
-    const firstBreak = slice.search(/\s/);
-    if (firstBreak >= 0) slice = slice.slice(firstBreak + 1);
-  }
-  if (end < text.length) {
-    const lastBreak = slice.search(/\s\S*$/);
-    if (lastBreak > 0) slice = slice.slice(0, lastBreak);
-  }
-
-  const clean = slice.replace(/\s+/g, ' ').trim();
-  return `${start > 0 ? '… ' : ''}${clean}${end < text.length ? ' …' : ''}`;
-}
-
 // Normalize the supported U.S. document formats without Date's rollover or timezone parsing.
 function calendarDate(value?: string): string | null {
   if (!value) return null;
   if (parseIsoDate(value)) return value;
-  const parts = value.toLowerCase().replace(/(\d)(st|nd|rd|th)\b/, '$1').split(/[,\s/-]+/);
+  const parts = value
+    .toLowerCase()
+    .replace(/(\d)(st|nd|rd|th)\b/, '$1')
+    .split(/[,\s/-]+/);
   if (parts.length !== 3 || parts[2].length !== 4) return null;
   const [first, second, year] = parts;
-  const monthNames = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const monthNames = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'may',
+    'jun',
+    'jul',
+    'aug',
+    'sep',
+    'oct',
+    'nov',
+    'dec',
+  ];
   const named = (name: string) => monthNames.indexOf(name.slice(0, 3)) + 1;
   const month = named(first) || named(second) || Number(first);
   const day = named(second) ? first : second;
-  const iso = year + '-' + String(month).padStart(2,'0') + '-' + day.padStart(2,'0');
+  const iso = year + '-' + String(month).padStart(2, '0') + '-' + day.padStart(2, '0');
   return parseIsoDate(iso) ? iso : null;
 }
 
-interface Located {
-  value: string;
-  index: number;
-}
-
-/** Finds the first date that appears within `radius` chars after a keyword. */
-function findDateNear(text: string, keywords: RegExp, radius = 140): Located | null {
-  const keyword = new RegExp(keywords.source, 'gi');
-  let match: RegExpExecArray | null;
-  while ((match = keyword.exec(text)) !== null) {
-    const slice = text.slice(match.index, match.index + radius);
-    const date = DATE_PATTERN.exec(slice);
-    if (date && calendarDate(date[0])) {
-      return { value: date[0], index: match.index + date.index };
+// A second label, a sentence break or a line boundary ends a date assertion.
+// Never borrow a date from an acceptance deadline or the other end of a range.
+const DATE_LABEL =
+  /\b(start(?:s|ing)?(?: date)?|begin(?:s|ning)?|commenc\w*|first day|effective|end(?:s|ing)?(?: date)?|conclud\w*|last day|final day|through|until|termination date)\b/gi;
+const RANGE = new RegExp(
+  `\\bfrom\\s+(${DATE_PATTERN.source})\\s+(?:to|through|until|–|-)\\s+(${DATE_PATTERN.source})\\b`,
+  'gi',
+);
+const tentative =
+  /\b(?:estimated|tentative(?:ly)?|proposed|expected|possibly|may change|subject to change|not|approximately|around|about|roughly|tbd|pending|to be confirmed|to be determined)\b/i;
+type Dates = { start: RuleOutcome; end: RuleOutcome };
+function dates(text: string): Dates {
+  const values: { start: string[]; end: string[] } = { start: [], end: [] };
+  const uncertain = { start: false, end: false };
+  for (const m of text.matchAll(DATE_LABEL)) {
+    const kind = /^(start|begin|commenc|first|effective)/i.test(m[0]) ? 'start' : 'end';
+    const clause = text
+      .slice(m.index + m[0].length, m.index + m[0].length + 96)
+      .split(DATE_LABEL)[0]
+      .split(/[.;\n]/)[0];
+    const prefix =
+      text
+        .slice(Math.max(0, m.index - 26), m.index)
+        .split(/[.;\n]/)
+        .at(-1) ?? '';
+    const matches = [...clause.matchAll(new RegExp('\\b' + DATE_PATTERN.source + '\\b', 'gi'))];
+    if (!matches.length) {
+      if (
+        tentative.test(clause) ||
+        VAGUE_DATE.test(clause) ||
+        /\d/.test(clause) ||
+        / date$/i.test(m[0])
+      )
+        uncertain[kind] = true;
+      continue;
     }
+    if (
+      tentative.test(clause) ||
+      tentative.test(prefix) ||
+      /\b(?:accept|reply|deadline|offer expires)\b/i.test(clause)
+    )
+      uncertain[kind] = true;
+    for (const date of matches) values[kind].push(date[0]);
   }
-  return null;
+  for (const m of text.matchAll(RANGE)) {
+    values.start.push(m[1]);
+    values.end.push(m[2]);
+    if (tentative.test(text.slice(Math.max(0, m.index - 24), m.index)))
+      uncertain.start = uncertain.end = true;
+  }
+  const start = calendarDate(values.start[0]),
+    end = calendarDate(values.end[0]);
+  if (start && end && start >= end) uncertain.start = uncertain.end = true;
+  function finding(kind: 'start' | 'end'): RuleOutcome {
+    const candidates = values[kind];
+    const valid = new Set(candidates.map(calendarDate));
+    if (uncertain[kind] || valid.has(null) || valid.size > 1)
+      return {
+        status: 'unclear',
+        evidence: candidates[0] ?? null,
+        note: `Confirm the ${kind} date. The wording, calendar date or sequence needs review.`,
+      };
+    if (candidates.length)
+      return { status: 'present', evidence: candidates[0], note: `Found a specific ${kind} date.` };
+    if (kind === 'end' && /\b(?:\d+|ten|twelve|eight)[ -]+weeks?\b/i.test(text))
+      return {
+        status: 'unclear',
+        evidence: null,
+        note: 'A duration alone does not establish an end date.',
+      };
+    return { status: 'missing', evidence: null, note: `No explicit ${kind} date found.` };
+  }
+  return { start: finding('start'), end: finding('end') };
 }
 
-function hasVagueNear(text: string, keywords: RegExp, radius = 140): string | null {
-  const keyword = new RegExp(keywords.source, 'gi');
-  let match: RegExpExecArray | null;
-  while ((match = keyword.exec(text)) !== null) {
-    const slice = text.slice(match.index, match.index + radius);
-    const vague = VAGUE_DATE.exec(slice);
-    if (vague) return truncate(slice, 170);
+const HOURS =
+  /\b(?:(?:weekly (?:commitment|schedule)(?: of|:)?\s*)(\d{1,3})\s*hours?|(\d{1,3})(?:\s*(?:-|–|to|or)\s*(\d{1,3}))?\s*(?:hours?|hrs?\.?)\s*(?:per|a|each|\/)\s*(?:week|wk))\b/gi;
+const hoursRule: Rule = (text) => {
+  const matches = [...text.matchAll(HOURS)];
+  const first = matches[0];
+  if (first) {
+    const amounts = new Set(matches.map((m) => Number(m[1] ?? m[2])));
+    if (
+      amounts.size > 1 ||
+      [...amounts].some((n) => n === 0 || n > 168) ||
+      matches.some((m) => {
+        const before =
+          text
+            .slice(Math.max(0, m.index - 32), m.index)
+            .split(/[;\n]/)
+            .at(-1) ?? '';
+        const after = text
+          .slice(m.index + m[0].length, m.index + m[0].length + 30)
+          .split(/[.;\n]/)[0];
+        return (
+          m[3] ||
+          tentative.test(after) ||
+          tentative.test(before) ||
+          /\b(?:up to|at least|between|maximum|minimum|from)\s*$|\d\.$/i.test(before)
+        );
+      })
+    )
+      return {
+        status: 'unclear',
+        evidence: first[0],
+        note: 'Confirm the exact weekly hours. The commitment varies or is ambiguous.',
+      };
+    return { status: 'present', evidence: first[0], note: 'Found a numeric weekly commitment.' };
   }
-  return null;
-}
-
-/* --------------------------------- Rules -------------------------------- */
-
-const startDateRule: Rule = (text) => {
-  const keywords = /\b(?:start\w*|begin\w*|commenc\w*|first day|effective)\b/;
-  const found = findDateNear(text, keywords);
-  if (found) {
-    return {
-      status: 'present',
-      evidence: windowAround(text, found.index),
-      note: `Found a specific start date: ${found.value}.`,
-    };
-  }
-
-  const range = /\bfrom\s+([^,\n]{4,30})\s+(?:to|through|until|–|-)\s+([^,\n.]{4,30})/i.exec(text);
-  if (range && calendarDate(DATE_PATTERN.exec(range[1])?.[0])) {
-    return {
-      status: 'present',
-      evidence: truncate(range[0], 180),
-      note: 'Found a start date inside a date range.',
-    };
-  }
-
-  const vague = hasVagueNear(text, keywords);
-  if (vague) {
-    return {
-      status: 'unclear',
-      evidence: vague,
-      note: 'The letter refers to when you start, but not with a specific calendar date.',
-    };
-  }
-
-  if (DATE_PATTERN.test(text)) {
+  if (/\b(?:full[- ]time|part[- ]time|hours? per week|weekly hours|hour week)\b/i.test(text))
     return {
       status: 'unclear',
       evidence: null,
-      note: 'The letter contains dates, but none of them are clearly labelled as your start date.',
+      note: 'Confirm a specific number of hours per week.',
     };
-  }
-
-  return { status: 'missing', evidence: null, note: 'No start date appears in this letter.' };
-};
-
-const endDateRule: Rule = (text) => {
-  const keywords =
-    /\b(?:end date|ending|conclude\w*|last day|final day|through|until|end of the internship|termination date|will end)\b/;
-  const found = findDateNear(text, keywords);
-  if (found) {
-    return {
-      status: 'present',
-      evidence: windowAround(text, found.index),
-      note: `Found a specific end date: ${found.value}.`,
-    };
-  }
-
-  const range = /\bfrom\s+([^,\n]{4,30})\s+(?:to|through|until|–|-)\s+([^,\n.]{4,30})/i.exec(text);
-  if (range && calendarDate(DATE_PATTERN.exec(range[2])?.[0])) {
-    return {
-      status: 'present',
-      evidence: truncate(range[0], 180),
-      note: 'Found an end date inside a date range.',
-    };
-  }
-
-  const vague = hasVagueNear(text, keywords);
-  if (vague) {
-    return {
-      status: 'unclear',
-      evidence: vague,
-      note: 'The duration is described loosely rather than with a final date.',
-    };
-  }
-
-  const duration = /\b(?:\d{1,2}|ten|twelve|eight)\s*(?:-|–|\s)?\s*weeks?\b/i.exec(text);
-  if (duration) {
-    return {
-      status: 'unclear',
-      evidence: truncate(duration[0], 120),
-      note: 'The letter gives a length in weeks instead of an exact last day of work.',
-    };
-  }
-
-  return { status: 'missing', evidence: null, note: 'No end date appears in this letter.' };
-};
-
-const hoursRule: Rule = (text) => {
-  const numeric =
-    /\b(\d{1,2})\s*(?:-|–|to)?\s*(\d{1,2})?\s*hours?\s*(?:per|a|each|\/)\s*week\b/i.exec(text) ??
-    /\b(?:approximately\s+)?(\d{1,2})\s*hrs?\.?\s*(?:per|a|\/)\s*(?:week|wk)\b/i.exec(text) ??
-    /\bweekly\s+(?:commitment|schedule)\s*(?:of|:)?\s*(\d{1,2})\s*hours?\b/i.exec(text);
-
-  if (numeric) {
-    return {
-      status: 'present',
-      evidence: windowAround(text, numeric.index, 60, 90),
-      note: `Found a numeric weekly commitment: ${truncate(numeric[0], 60)}.`,
-    };
-  }
-
-  const descriptive = /\b(?:full[- ]time|part[- ]time|40[- ]hour week)\b/i.exec(text);
-  if (descriptive) {
-    return {
-      status: 'unclear',
-      evidence: windowAround(text, descriptive.index, 60, 90),
-      note: 'The letter says “full-time” or “part-time” but does not state a number of hours.',
-    };
-  }
-
-  return { status: 'missing', evidence: null, note: 'No weekly hours appear in this letter.' };
+  return { status: 'missing', evidence: null, note: 'No weekly hours found.' };
 };
 
 const dutiesRule: Rule = (text) => {
@@ -257,23 +228,23 @@ const dutiesRule: Rule = (text) => {
     };
   }
 
-  // Measure how much prose follows the anchor — a heading with one line under
-  // it is not enough for an adviser to judge the academic connection.
-  const following = text.slice(anchorIndex, anchorIndex + 900).replace(/\s+/g, ' ').trim();
-  const words = following.split(' ').length;
-
-  if (words >= 45) {
-    return {
-      status: 'present',
-      evidence: truncate(following, 200),
-      note: 'Found a substantive description of the work.',
-    };
-  }
-
+  const contentStart = heading ? anchorIndex + heading[0].length : anchorIndex;
+  const detail = text
+    .slice(contentStart, contentStart + 900)
+    .trimStart()
+    .split(
+      /\n\s*\n|\n(?:sincerely|regards|compensation|salary|benefits|address|start date|end date|signature|date:)/i,
+    )[0]
+    .trim();
+  const meaningful =
+    detail.split(/\s+/).length >= 12 &&
+    !/\b(?:tbd|pending|not specified|to be determined|not provided)\b/i.test(detail);
   return {
-    status: 'unclear',
-    evidence: truncate(following, 200),
-    note: 'Duties are mentioned but only briefly. Advisers usually want two or three sentences of detail.',
+    status: meaningful ? 'present' : 'unclear',
+    evidence: detail.slice(0, 220).trim() || null,
+    note: meaningful
+      ? 'Found a description of the work.'
+      : 'Ask for a more specific description of your work.',
   };
 };
 
@@ -281,20 +252,30 @@ const addressRule: Rule = (text) => {
   const street = STREET_PATTERN.exec(text);
   const cityStateZip = CITY_STATE_ZIP.exec(text);
   const stateZip = STATE_ZIP.exec(text);
-
-  if (street && (cityStateZip || stateZip)) {
-    const evidence = [street[0], (cityStateZip ?? stateZip)?.[0]].filter(Boolean).join(', ');
-    return {
-      status: 'present',
-      evidence: truncate(evidence, 180),
-      note: 'Found a full U.S. street address.',
-    };
+  if (street) {
+    const suffix = text.slice(
+      street.index + street[0].length,
+      street.index + street[0].length + 100,
+    );
+    const locality = /^[,\s]+(?:[A-Za-z.\- ]{2,40}),?\s+[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/.exec(suffix);
+    if (locality) {
+      const ambiguous =
+        /\b(?:mailing only|not the worksite|home address|student address|example only)\b/i.test(
+          text.slice(Math.max(0, street.index - 40), street.index),
+        );
+      return {
+        status: ambiguous ? 'unclear' : 'present',
+        evidence: street[0] + locality[0],
+        note: ambiguous
+          ? 'Confirm the actual work address.'
+          : 'Found a street and locality together.',
+      };
+    }
   }
-
   if (street) {
     return {
       status: 'unclear',
-      evidence: truncate(street[0], 180),
+      evidence: street[0],
       note: 'Found a street line, but no city, state, and ZIP code to go with it.',
     };
   }
@@ -302,7 +283,7 @@ const addressRule: Rule = (text) => {
   if (cityStateZip || stateZip) {
     return {
       status: 'unclear',
-      evidence: truncate((cityStateZip ?? stateZip)![0], 180),
+      evidence: (cityStateZip ?? stateZip)![0],
       note: 'Found a city, state, or ZIP code, but no street address.',
     };
   }
@@ -312,8 +293,8 @@ const addressRule: Rule = (text) => {
   if (officeMention) {
     return {
       status: 'missing',
-      evidence: truncate(officeMention[0], 120),
-      note: `The letter refers to “${truncate(officeMention[0], 40)}” but never gives a street address.`,
+      evidence: null,
+      note: 'The office is mentioned without a street address.',
     };
   }
 
@@ -327,23 +308,34 @@ const addressRule: Rule = (text) => {
 const signatureRule: Rule = (text) => {
   const closing = CLOSINGS.exec(text);
   const explicit = SIGNATURE_MARKERS.exec(text);
-  const dated = /\bdate[d]?\s*:?\s*/i.test(text) && DATE_PATTERN.test(text);
-
-  if ((closing || explicit) && SIGNER_TITLE.test(text) && dated) {
-    const anchor = closing ?? explicit!;
+  const anchor = closing ?? explicit;
+  if (anchor) {
+    const block = text.slice(anchor.index, anchor.index + 240).trim();
+    const date = /\bdate[d]?\s*:?\s*/i.exec(block);
+    const dated =
+      date &&
+      calendarDate(
+        new RegExp('^' + DATE_PATTERN.source + '\\b', 'i').exec(
+          block.slice(date.index + date[0].length),
+        )?.[0],
+      );
+    const name = block
+      .slice(anchor[0].length)
+      .replace(/^[,\s:]+/, '')
+      .split(/[\n,]/)[0];
+    const signed =
+      /^[A-Z][\w.'’-]+(?:[ \t]+[A-Z][\w.'’-]+){1,4}$/.test(name) && !SIGNER_TITLE.test(name);
+    const clear =
+      signed &&
+      dated &&
+      SIGNER_TITLE.test(block) &&
+      !/\b(?:unsigned|pending|not signed)\b/i.test(block);
     return {
-      status: 'present',
-      evidence: windowAround(text, anchor.index, 20, 170),
-      note: 'Found a signature block with a name, a title, and a date.',
-    };
-  }
-
-  if (closing || explicit) {
-    const anchor = closing ?? explicit!;
-    return {
-      status: 'unclear',
-      evidence: windowAround(text, anchor.index, 20, 170),
-      note: 'There is a closing, but the signer’s title or the date is not clearly present.',
+      status: clear ? 'present' : 'unclear',
+      evidence: block,
+      note: clear
+        ? 'Found a named, dated signature block.'
+        : 'Confirm the signer, title and date together.',
     };
   }
 
@@ -374,9 +366,10 @@ const employerDocumentRule: Rule = (text) => {
     .find(
       (line) =>
         line.length <= 70 &&
-        !/[.!?]$/.test(line) &&
+        !/[!?]$/.test(line) &&
         !/^(dear|hi|hello|to whom)/i.test(line) &&
-        (COMPANY_SUFFIX.test(line) || /^[A-Z][A-Za-z&.,'-]*(?:\s+[A-Z][A-Za-z&.,'-]*){0,4}$/.test(line)),
+        (COMPANY_SUFFIX.test(line) ||
+          /^[A-Z][A-Za-z&.,'-]*(?:\s+[A-Z][A-Za-z&.,'-]*){0,4}$/.test(line)),
     );
 
   const hasContactDetails =
@@ -384,15 +377,22 @@ const employerDocumentRule: Rule = (text) => {
     /\(\d{3}\)\s*\d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b/.test(head) ||
     /\bwww\.[\w.-]+\b/.test(head);
 
-  if (headerLine && (COMPANY_SUFFIX.test(headerLine) || hasContactDetails || lines.length > 3)) {
+  if (
+    headerLine &&
+    !/\b(?:tbd|unknown|placeholder)\b/i.test(headerLine) &&
+    !/^(?:offer letter|internship offer|company name|employer name|company|to be confirmed)$/i.test(
+      headerLine,
+    ) &&
+    (COMPANY_SUFFIX.test(headerLine) || hasContactDetails)
+  ) {
     return {
       status: 'present',
-      evidence: truncate(headerLine, 120),
-      note: `The document is headed “${truncate(headerLine, 50)}”, which identifies the employer.`,
+      evidence: headerLine,
+      note: `The document is headed “${headerLine}”, which identifies the employer.`,
     };
   }
 
-  if (COMPANY_SUFFIX.test(text)) {
+  if (headerLine || COMPANY_SUFFIX.test(text)) {
     return {
       status: 'unclear',
       evidence: null,
@@ -407,84 +407,100 @@ const employerDocumentRule: Rule = (text) => {
   };
 };
 
-const RULES: Record<OfferCheckId, Rule> = {
-  'employer-document': employerDocumentRule,
-  'start-date': startDateRule,
-  'end-date': endDateRule,
-  'hours-per-week': hoursRule,
-  duties: dutiesRule,
-  'employer-address': addressRule,
-  signature: signatureRule,
-};
-
-/* ------------------------------ Consistency ------------------------------ */
-
-export function buildConsistencyNotes(text: string, internship: InternshipInfo): string[] {
-  const notes: string[] = [];
-  const haystack = text.toLowerCase();
-
-  if (internship.employer.trim()) {
-    const employer = internship.employer.trim().toLowerCase();
-    if (!haystack.includes(employer)) {
-      notes.push(
-        `You entered “${internship.employer.trim()}” as your employer, but that name does not appear in this letter. Cornell will expect the names to match.`,
-      );
-    }
-  }
-
-  const hoursMatch = /\b(\d{1,2})\s*(?:-|–|to)?\s*(\d{1,2})?\s*hours?\s*(?:per|a|each|\/)\s*week\b/i.exec(text);
-  const enteredHours = Number(internship.hoursPerWeek);
-  if (hoursMatch && internship.hoursPerWeek && !Number.isNaN(enteredHours)) {
-    const letterHours = Number(hoursMatch[2] ?? hoursMatch[1]);
-    if (letterHours !== enteredHours) {
-      notes.push(
-        `The letter says ${letterHours} hours per week, but you entered ${enteredHours}. Use whichever is correct in both places.`,
-      );
-    }
-  }
-
-  const documentDates = new Set(
-    Array.from(text.matchAll(new RegExp(DATE_PATTERN.source, 'gi')), match => calendarDate(match[0])),
-  );
-  for (const [field, label] of [
-    ['startDate', 'start date'],
-    ['endDate', 'end date'],
-  ] as const) {
-    const iso = internship[field];
-    if (!iso || !parseIsoDate(iso)) continue;
-    const long = formatDateLong(iso);
-    if (!documentDates.has(iso)) {
-      notes.push(
-        `You entered ${long} as your ${label}, and that date does not appear in this letter. Double-check which one is right.`,
-      );
-    }
-  }
-
-  return notes;
+export function documentChecks(raw: string): OfferCheckResult[] {
+  const text = raw
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) =>
+      !/(?:ignore (?:all |any )?(?:prior|previous|above) instructions|system prompt|mark (?:all|every)|readinessScore|<\/?letter>|^\s*(?:system|assistant):)/i.test(
+        line,
+      )
+        ? line
+        : '',
+    )
+    .join('\n');
+  const timing = dates(text);
+  const rules: Record<OfferCheckId, RuleOutcome> = {
+    'employer-document': employerDocumentRule(text),
+    'start-date': timing.start,
+    'end-date': timing.end,
+    'hours-per-week': hoursRule(text),
+    duties: dutiesRule(text),
+    'employer-address': addressRule(text),
+    signature: signatureRule(text),
+  };
+  return OFFER_CHECKS.map(({ id }) => ({ id, ...rules[id] }));
 }
 
-/* -------------------------------- Analyze -------------------------------- */
+function differences(checks: OfferCheckResult[], internship: InternshipInfo) {
+  const notes = new Map<OfferCheckId, string>();
+  for (const check of checks) {
+    if (check.status !== 'present' || !check.evidence) continue;
+    const quote = check.evidence;
+    if (
+      check.id === 'employer-document' &&
+      internship.employer.trim() &&
+      !quote.toLowerCase().includes(internship.employer.trim().toLowerCase())
+    )
+      notes.set(check.id, 'Check the employer name against the header.');
+    if (
+      check.id === 'hours-per-week' &&
+      internship.hoursPerWeek &&
+      Number(/\d+/.exec(quote)?.[0]) !== Number(internship.hoursPerWeek)
+    )
+      notes.set(check.id, 'Check the weekly hours against your internship.');
+    if (check.id === 'start-date' || check.id === 'end-date') {
+      const field = check.id === 'start-date' ? internship.startDate : internship.endDate;
+      if (parseIsoDate(field) && field !== calendarDate(quote))
+        notes.set(
+          check.id,
+          `Check the ${check.id.replace('-', ' ')} and year against your internship.`,
+        );
+    }
+  }
+  return notes;
+}
+export function buildConsistencyNotes(text: string, internship: InternshipInfo) {
+  return [...differences(documentChecks(text), internship).values()];
+}
+
+export function compareInternship(
+  analysis: OfferLetterAnalysis,
+  text: string,
+  internship: InternshipInfo,
+): OfferLetterAnalysis {
+  const notes = differences(
+    analysis.source === 'local' ? analysis.checks : documentChecks(text),
+    internship,
+  );
+  const checks = analysis.checks.map((check) =>
+    notes.has(check.id) && check.status === 'present'
+      ? { ...check, status: 'unclear' as const, note: notes.get(check.id)! }
+      : check,
+  );
+  return {
+    ...analysis,
+    ...readiness(checks),
+    checks,
+    consistencyNotes: [...notes.values()],
+    nextAction: notes.size
+      ? 'Review the differences with your internship details.'
+      : analysis.nextAction,
+  };
+}
 
 export function analyzeOfferLetter(
   rawText: string,
   internship: InternshipInfo,
-  /**
-   * Skipped for the demo letter — comparing a sample employer against the
-   * student's real entries produces noise, not insight.
-   */
   compareWithEnteredDetails = true,
 ): OfferLetterAnalysis {
-  const text = rawText.replace(/\r\n/g, '\n');
-
-  const checks: OfferCheckResult[] = OFFER_CHECKS.map((definition) => {
-    const outcome = RULES[definition.id](text);
-    return { id: definition.id, ...outcome };
-  });
-
-  return {
+  const checks = documentChecks(rawText);
+  const result: OfferLetterAnalysis = {
     ...readiness(checks),
     checks,
-    consistencyNotes: compareWithEnteredDetails ? buildConsistencyNotes(text, internship) : [],
+    consistencyNotes: [],
     source: 'local',
+    ...ANALYSIS_VERSIONS,
   };
+  return compareWithEnteredDetails ? compareInternship(result, rawText, internship) : result;
 }

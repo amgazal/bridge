@@ -121,6 +121,24 @@ it('creates an owned reminder with explicit consent and a versioned outbox event
   expect(submitted.data).toBe('submitted');
 });
 
+it('exports only owned reminders and excludes operational fields', async () => {
+  const result = await client.rpc('bridge_export', { actor: owner });
+  expect(result.error).toBeNull();
+  expect(result.data.reminders).toHaveLength(1);
+  expect(result.data.reminders[0].id).toBe(reminderId);
+  expect(Object.keys(result.data.reminders[0]).sort()).toEqual([
+    'id',
+    'instance_id',
+    'notification_consent',
+    'revision',
+    'scheduled_at',
+    'scheduled_local',
+    'status',
+    'time_zone',
+    'title',
+  ]);
+});
+
 it('suppresses an obsolete webhook after consent withdrawal and safely retries cancellation', async () => {
   const updatedTime =
     new Date(Date.now() + 20 * 60_000).toISOString().slice(0, 16).replace('T', ' ') + ':00';
@@ -298,6 +316,8 @@ it('isolates separate accounts, blocks direct mutations and keeps reminders on p
       expect((await peer.from(table).select()).data).toEqual([]);
       expect((await client.from(table).delete().eq('owner_id', owner)).error).toBeTruthy();
     }
+    expect((await peer.rpc('bridge_export', { actor: owner })).error).toBeTruthy();
+    expect((await peer.rpc('bridge_export', { actor: id })).data.reminders).toEqual([]);
     expect((await peer.rpc('bridge_reminder_list', { actor: owner })).error).toBeTruthy();
     expect(
       (
