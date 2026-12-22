@@ -33,8 +33,7 @@ export function DemoBanner() {
     <div className="demo-banner" role="region" aria-label="Demo session">
       <div className="container demo-banner__inner">
         <p className="demo-banner__text">
-          <strong>Demo mode.</strong> Fictional student and employer. Demo changes disappear on exit
-          or reload.
+          <strong>Demo mode.</strong> Fictional data. Changes disappear on exit or reload.
         </p>
         <button type="button" className="demo-banner__exit" onClick={exitDemo}>
           Exit demo
@@ -53,6 +52,9 @@ export function Masthead({ showNav = true }: { showNav?: boolean }) {
 
   return (
     <>
+      <a href="#main" className="skip">
+        Skip to content
+      </a>
       {account?.email ? (
         <SyncStatus />
       ) : (
@@ -127,7 +129,7 @@ export function Footer() {
           government forms.
         </p>
         <div className="footer__meta">
-          <p>Bridge — Phase 1.5 prototype</p>
+          <p>Bridge · Cornell F-1 pilot</p>
           <p>
             {account?.email
               ? 'Personal progress uses your account.'
@@ -167,7 +169,9 @@ export function AppShell({ children, showNav = true }: AppShellProps) {
   return (
     <>
       <Masthead showNav={showNav} />
-      <main className="page">{children}</main>
+      <main id="main" tabIndex={-1} className="page">
+        {children}
+      </main>
       <Footer />
     </>
   );

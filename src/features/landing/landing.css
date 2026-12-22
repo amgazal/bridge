@@ -50,24 +50,75 @@
   color: var(--c-ink-faint);
 }
 
-/* Signals breadth: these are all journeys, not just the built one. */
-.hero__examples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  margin-top: var(--s-6);
-  max-width: 62ch;
+.hero__layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: var(--s-8);
 }
-
-.hero__examples li {
-  padding: 0.3125rem 0.6875rem;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-pill);
+.hero__note {
+  margin-top: var(--s-4);
+}
+.pilot {
+  border: 1px solid var(--c-brand-border);
   background: var(--c-surface);
-  font-size: var(--t-small);
-  color: var(--c-ink-muted);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12px 34px #1f3a5f0a;
 }
-
+.pilot .eyebrow {
+  color: var(--c-brand);
+  margin-bottom: var(--s-2);
+}
+.pilot ol {
+  margin-block: var(--s-5);
+  counter-reset: stage;
+}
+.pilot li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-weight: 550;
+  line-height: 1.4;
+  counter-increment: stage;
+}
+.pilot li + li {
+  margin-top: var(--s-4);
+}
+.pilot li::before {
+  content: counter(stage);
+  border-radius: 50%;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+  font-size: var(--t-small);
+  flex: none;
+  width: 2rem;
+  text-align: center;
+  line-height: 2rem;
+}
+.pilot li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 1rem;
+  height: var(--s-4);
+  top: 100%;
+  border-left: 1px solid var(--c-brand-border);
+}
+@media (max-width: 800px) {
+  .hero__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-6);
+  }
+  .hero__actions {
+    gap: var(--s-2);
+  }
+}
+@media (max-width: 375px) {
+  .hero__actions .btn {
+    width: 100%;
+  }
+}
 /* ------------------------------- Three steps ------------------------------ */
 
 .phases {

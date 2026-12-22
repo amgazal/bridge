@@ -23,7 +23,7 @@ function SourceBadge({ analysis }: { analysis: OfferLetterAnalysis }) {
   return (
     <span className="analysis-source">
       <InfoIcon size={12} />
-      Basic local analysis
+      {analysis.fallbackReason ? 'Local fallback' : 'Basic local analysis'}
     </span>
   );
 }
@@ -40,14 +40,13 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
         <ScoreDial score={analysis.score} band={analysis.band} />
         <div className="readiness__text">
           <div className="readiness__head">
-            <p className="readiness__band">{BAND_LABEL[analysis.band]}</p>
+            <h2 className="readiness__band">{BAND_LABEL[analysis.band]}</h2>
             <SourceBadge analysis={analysis} />
           </div>
           <p className="readiness__summary">{analysis.summary ?? BAND_SUMMARY[analysis.band]}</p>
           {analysis.fallbackReason ? (
             <p className="readiness__fallback">
-              {analysis.fallbackReason} Bridge used its built-in rule-based checker instead — the
-              seven checks below still ran.
+              {analysis.fallbackReason} All seven checks ran locally.
             </p>
           ) : null}
           <div className="readiness__counts">

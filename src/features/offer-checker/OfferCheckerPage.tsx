@@ -51,8 +51,7 @@ export function OfferCheckerPage() {
   }
 
   async function sendToClaude() {
-    if (isAnalyzing || trimmed.length < MIN_LETTER_CHARS || text.length > MAX_LETTER_CHARS)
-      return;
+    if (isAnalyzing || trimmed.length < MIN_LETTER_CHARS || text.length > MAX_LETTER_CHARS) return;
     const commit = beginAnalysis();
     const request = new AbortController();
     pending.current = request;
@@ -94,7 +93,7 @@ export function OfferCheckerPage() {
           breadcrumb={<WorkflowBreadcrumb />}
           eyebrow="Prepare"
           title="Offer letter checker"
-          intro={`Paste your offer letter. Bridge checks it for the ${OFFER_CHECKS.length} details a CPT request is built from, and tells you exactly what to ask your employer for.`}
+          intro={`Check ${OFFER_CHECKS.length} details and review what to ask your employer.`}
           aside={
             !sample && state.cpt.offerLetter.analyzedAt ? (
               <Badge tone="neutral">
@@ -104,6 +103,21 @@ export function OfferCheckerPage() {
           }
         />
 
+        <p role="status" aria-atomic="true" className="visually-hidden">
+          {!isAnalyzing && analysis
+            ? (analysis.fallbackReason
+                ? 'AI unavailable. Checked locally. '
+                : analysis.source === 'local'
+                  ? 'Local check complete. '
+                  : 'Claude check complete. ') +
+              analysis.score +
+              '% complete, ' +
+              analysis.missingCount +
+              ' missing, ' +
+              analysis.unclearCount +
+              ' unclear.'
+            : ''}
+        </p>
         <div className="checker">
           <div className="paste-panel">
             <div className="paste-panel__toolbar">
@@ -132,12 +146,13 @@ export function OfferCheckerPage() {
             />
 
             <p className="small muted" id="processing">
-              Check locally to keep the letter on this device. Send to Claude sends your letter to
-              Bridge’s server. It masks common email addresses, US phone numbers and SSN patterns
-              before sharing the remaining text with Anthropic. Masking is incomplete. Remove
-              sensitive details first. Cancelling cannot recall text already sent. Personal checks
-              save statuses with your progress without letter text or excerpts. Samples and demo
-              changes are temporary.
+              <strong>Check locally</strong> keeps the letter on this device. Personal checks save
+              statuses without text or excerpts. Demo changes and samples are temporary.
+              <br />
+              <strong>Send to Claude</strong> shares your full letter with Bridge’s server. It masks
+              common email addresses, US phone numbers and SSN patterns before sending the rest to
+              Anthropic. Masking is incomplete. Remove sensitive details first. Cancelling cannot
+              recall text already sent.
             </p>
             <div className="paste-panel__actions">
               <Button
@@ -151,9 +166,7 @@ export function OfferCheckerPage() {
                 aria-describedby="processing"
                 onClick={sendToClaude}
                 disabled={
-                  trimmed.length < MIN_LETTER_CHARS ||
-                  text.length > MAX_LETTER_CHARS ||
-                  isAnalyzing
+                  trimmed.length < MIN_LETTER_CHARS || text.length > MAX_LETTER_CHARS || isAnalyzing
                 }
               >
                 {isAnalyzing ? 'Analyzing…' : 'Send to Claude'}
@@ -164,6 +177,7 @@ export function OfferCheckerPage() {
                   onClick={() => {
                     pending.current?.abort();
                     setIsAnalyzing(false);
+                    requestAnimationFrame(() => document.getElementById('offer-text')?.focus());
                   }}
                 >
                   Cancel analysis
@@ -177,6 +191,11 @@ export function OfferCheckerPage() {
                   {sample ? 'Exit sample' : 'Clear'}
                 </Button>
               ) : null}
+              {analysis && !isAnalyzing && (
+                <a className="results-link" href="#findings">
+                  View findings
+                </a>
+              )}
               <span className="paste-panel__meta">
                 {trimmed ? pluralize(trimmed.split(/\s+/).length, 'word') : 'Nothing pasted yet'}
               </span>
@@ -196,7 +215,7 @@ export function OfferCheckerPage() {
             </p>
           </div>
 
-          <div className="stack-4">
+          <div className="stack-4" tabIndex={-1} id="findings">
             {isAnalyzing ? (
               <AnalyzingPanel checkCount={OFFER_CHECKS.length} />
             ) : !analysis ? (

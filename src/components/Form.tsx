@@ -224,15 +224,31 @@ export function RadioField({
   const errorId = `${name}-error`;
 
   return (
-    <fieldset className={`field${error ? ' field--invalid' : ''}`} style={{ border: 0, padding: 0, margin: 0 }}>
-      <legend className="field__label" style={{ padding: 0, marginBottom: helper ? 4 : 8 }}>
+    <fieldset
+      className={`field${error ? ' field--invalid' : ''}`}
+      style={{ border: 0, padding: 0, margin: 0 }}
+    >
+      <legend
+        id={name + '-label'}
+        className="field__label"
+        style={{ padding: 0, marginBottom: helper ? 4 : 8 }}
+      >
         {label}
       </legend>
-      {helper ? <p className="field__helper">{helper}</p> : null}
+      {helper ? (
+        <p className="field__helper" id={name + '-helper'}>
+          {helper}
+        </p>
+      ) : null}
       <div
         className={`radio-group${inline ? ' radio-group--inline' : ''}`}
         role="radiogroup"
-        aria-describedby={error ? errorId : undefined}
+        aria-labelledby={name + '-label'}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={
+          [helper ? name + '-helper' : null, error ? errorId : null].filter(Boolean).join(' ') ||
+          undefined
+        }
       >
         {options.map((option) => (
           <label className="radio" key={option.value}>

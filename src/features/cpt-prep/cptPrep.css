@@ -60,11 +60,36 @@
   white-space: nowrap;
 }
 
-@media (max-width: 620px) {
+.follow-ups {
+  background: var(--c-brand-soft);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+}
+.follow-ups h2 {
+  font-size: var(--t-h3);
+}
+.follow-ups a {
+  display: block;
+}
+@media (max-width: 1000px), (max-height: 520px) {
   .prep-progress {
     position: static;
   }
-  .prep-progress__label {
-    display: none;
+}
+@media (max-width: 620px) {
+  .prep-progress {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .prep-progress__meter {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .prep-progress__count {
+    margin-left: auto;
+  }
+  .prep-notice {
+    gap: 10px;
+    padding: 14px;
   }
 }

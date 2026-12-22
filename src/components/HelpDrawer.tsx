@@ -48,12 +48,13 @@ export function HelpDrawer({
       const controls = drawer.current.querySelectorAll<HTMLElement>(
         'button:enabled, input:enabled',
       );
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (document.activeElement === (event.shiftKey ? first : last)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      }
+      // Some browsers skip form controls on Tab. Keep the full cycle inside the dialog.
+      const index = Array.from(controls).findIndex((control) => control === document.activeElement);
+      if (!controls.length) return;
+      event.preventDefault();
+      const next =
+        index < 0 ? 0 : (index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+      controls[next].focus();
     };
     document.addEventListener('keydown', onKeyDown);
     document.body.style.overflow = 'hidden';

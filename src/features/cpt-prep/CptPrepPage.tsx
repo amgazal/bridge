@@ -1,3 +1,4 @@
+import { questionState } from '../../domain/workflow';
 import { useMemo } from 'react';
 import { AppShell, PageHeader, WorkflowBreadcrumb } from '../../components/AppShell';
 import { LinkButton } from '../../components/Button';
@@ -25,6 +26,12 @@ export function CptPrepPage() {
   );
 
   const progress = worksheetProgress(state.cpt.worksheet);
+  const followUps = CPT_WORKSHEET_SECTIONS.flatMap((section) => section.questions).filter(
+    (question) => {
+      const item = questionState(state.cpt, question.id);
+      return item.followUp === 'flagged' || item.response === 'uncertain';
+    },
+  );
   const questionCount = CPT_WORKSHEET_SECTIONS.reduce(
     (total, section) => total + section.questions.length,
     0,
@@ -37,7 +44,7 @@ export function CptPrepPage() {
           breadcrumb={<WorkflowBreadcrumb />}
           eyebrow="Prepare"
           title="CPT preparation worksheet"
-          intro={`${questionCount} questions in three short sections. Every question has a "Need help?" panel explaining what it means, why it is needed, where to find it, and who confirms it.`}
+          intro={`${questionCount} questions in three sections. Choose “Need help?” to review a question or flag it for your adviser.`}
         />
 
         <div className="stack-5">
@@ -48,17 +55,29 @@ export function CptPrepPage() {
                 This is a preparation tool, not Cornell’s CPT form
               </p>
               <p className="prep-notice__body">
-                Nothing you enter here is submitted anywhere. Bridge cannot list Cornell’s official
-                form fields — these are the questions students are commonly asked to answer.
-                Questions marked <strong>Supporting</strong> are worth having ready, but Bridge does
-                not claim Cornell requires them. Confirm the official requirements with Cornell.
+                Bridge does not submit your answers to Cornell. These are common preparation
+                questions. <strong>Supporting</strong> items may be useful. Confirm official
+                requirements with Cornell.
               </p>
             </div>
           </div>
 
-          <Card variant="sunken">
-            <TrustLegend />
-          </Card>
+          <details className="prep-key">
+            <summary>Who confirms each answer?</summary>
+            <Card variant="sunken">
+              <TrustLegend />
+            </Card>
+          </details>
+          {followUps.length > 0 && (
+            <nav className="follow-ups" aria-label="Adviser follow-up">
+              <h2>Flagged or uncertain answers</h2>
+              {followUps.map((q) => (
+                <a key={q.id} href={'#question-' + q.id}>
+                  {q.label}
+                </a>
+              ))}
+            </nav>
+          )}
 
           <div className="prep-progress">
             <span className="prep-progress__label">Required questions</span>
@@ -70,7 +89,7 @@ export function CptPrepPage() {
                 label="Worksheet progress"
               />
             </span>
-            <span className="prep-progress__count">
+            <span className="prep-progress__count" role="status" aria-atomic="true">
               {progress.completed} of {progress.total}
             </span>
           </div>

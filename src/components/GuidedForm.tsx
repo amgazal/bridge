@@ -134,7 +134,7 @@ function QuestionRow({
   };
 
   return (
-    <div className="guided-question">
+    <div className="guided-question" id={'question-' + question.id} tabIndex={-1}>
       <div className="guided-question__head">
         <span className="guided-question__index">
           {String(index + 1).padStart(2, '0')}
@@ -180,7 +180,16 @@ function QuestionRow({
       )}
 
       <div className="guided-question__actions">
-        <button type="button" className="guided-question__help" onClick={onOpenHelp}>
+        <button
+          type="button"
+          className="guided-question__help"
+          aria-haspopup="dialog"
+          aria-label={'Need help? ' + question.label}
+          onClick={(event) => {
+            event.currentTarget.focus();
+            onOpenHelp();
+          }}
+        >
           <InfoIcon size={13} />
           Need help?
         </button>

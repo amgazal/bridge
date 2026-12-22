@@ -1,3 +1,4 @@
+import { LinkButton } from '../../components/Button';
 import { AppShell, PageHeader } from '../../components/AppShell';
 import { Badge } from '../../components/Badge';
 import { TrustNote } from '../../components/TrustNote';
@@ -8,7 +9,8 @@ import { WORKFLOWS, WORKFLOW_CATEGORIES, workflowsInCategory } from '../../workf
 export function JourneysPage() {
   const { state, setActiveWorkflow } = useBridge();
 
-  const built = WORKFLOWS.filter((workflow) => workflow.status !== 'coming-soon').length;
+  const built = WORKFLOWS.filter((w) => w.status === 'available').length;
+  const previews = WORKFLOWS.filter((w) => w.status === 'preview').length;
 
   return (
     <AppShell showNav={false}>
@@ -16,10 +18,10 @@ export function JourneysPage() {
         <PageHeader
           eyebrow="Choose your journey"
           title="What are you trying to do?"
-          intro="Pick the situation you are in. Bridge builds the pathway around it, explains the unfamiliar parts, and tells you who decides what."
+          intro="Choose the Cornell F-1 pilot to begin. Previews let you explore without changing your progress."
           aside={
             <Badge tone="neutral">
-              {built} open now · {WORKFLOWS.length - built} more coming
+              {built} available · {previews} previews
             </Badge>
           }
         />
@@ -29,14 +31,20 @@ export function JourneysPage() {
             <div>
               <p className="preview-note__title">Demo loaded</p>
               <p className="preview-note__body">
-                Bridge covers work, travel, money, and campus life. Open{' '}
-                <strong>“I received an internship offer”</strong> to see the journey that is built
-                end to end — the demo student and employer are already filled in.
+                Choose the internship offer to walk through setup with fictional details, or jump
+                straight to the dashboard.
               </p>
             </div>
           </div>
         ) : null}
 
+        {state.activeWorkflow && (
+          <div style={{ marginBottom: 'var(--s-5)' }}>
+            <LinkButton to="/dashboard" withArrow>
+              {state.demoMode ? 'View demo dashboard' : 'Resume journey'}
+            </LinkButton>
+          </div>
+        )}
         {WORKFLOW_CATEGORIES.map((category) => (
           <section className="category" key={category.id}>
             <header className="category__head">
@@ -49,7 +57,11 @@ export function JourneysPage() {
                 <WorkflowCard
                   key={workflow.id}
                   workflow={workflow}
-                  onOpen={workflow.status === 'available' ? () => setActiveWorkflow(workflow.id) : undefined}
+                  onOpen={
+                    workflow.status === 'available'
+                      ? () => setActiveWorkflow(workflow.id)
+                      : undefined
+                  }
                 />
               ))}
             </div>

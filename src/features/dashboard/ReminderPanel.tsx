@@ -19,8 +19,8 @@ type Draft = { title: string; localTime: string; timeZone: string; consent: bool
 const STATUS_LABEL: Record<Reminder['status'], string> = {
   scheduled: 'Scheduled',
   notifications_off: 'Notifications off',
-  dispatching: 'Sending to Relay',
-  queued: 'Queued',
+  dispatching: 'Scheduling delivery',
+  queued: 'Queued for delivery',
   cancelling: 'Cancellation pending',
   delivered: 'Delivered in Bridge',
   cancelled: 'Cancelled',
@@ -65,6 +65,15 @@ export function ReminderPanel() {
   const db = account?.db;
   const signal = account?.signal;
   const owner = state.profileId;
+  const form = useRef<HTMLFormElement>(null);
+  const panelTitle = useRef<HTMLSpanElement>(null);
+  const showing = !!draft;
+  const wasShowing = useRef(false);
+  useEffect(() => {
+    if (showing) form.current?.querySelector('input')?.focus();
+    else if (wasShowing.current) panelTitle.current?.focus();
+    wasShowing.current = showing;
+  }, [showing]);
   const sequence = useRef(0);
   const [failed, setFailed] = useState(false);
   const instance = state.cpt.instanceId;
@@ -201,7 +210,11 @@ export function ReminderPanel() {
   return (
     <Card className="reminders">
       <CardHeader
-        title="Your reminders"
+        title={
+          <span tabIndex={-1} ref={panelTitle}>
+            Your reminders
+          </span>
+        }
         action={
           !draft ? (
             <Button size="sm" variant="secondary" disabled={loading || busy} onClick={() => edit()}>
@@ -225,7 +238,7 @@ export function ReminderPanel() {
       ) : null}
 
       {reminders.map((reminder) => (
-        <div className="reminder-row" key={reminder.id}>
+        <div className="reminder-row" key={reminder.id} role="group" aria-label={reminder.title}>
           <div className="reminder-row__details">
             <strong>
               {reminder.status === 'delivered' ? 'Reminder due · ' : ''}
@@ -239,7 +252,7 @@ export function ReminderPanel() {
               })}{' '}
               ({reminder.time_zone})
             </span>
-            <span className={`reminder-status reminder-status--${reminder.status}`}>
+            <span role="status" className={`reminder-status reminder-status--${reminder.status}`}>
               {STATUS_LABEL[reminder.status]}
             </span>
           </div>
@@ -269,7 +282,7 @@ export function ReminderPanel() {
       ))}
 
       {draft ? (
-        <form className="reminder-form" onSubmit={(event) => void save(event)}>
+        <form ref={form} className="reminder-form" onSubmit={(event) => void save(event)}>
           <label className="field">
             Reminder
             <input
@@ -336,7 +349,7 @@ export function ReminderPanel() {
           </div>
         </form>
       ) : null}
-      {notice ? <p role="status">{notice}</p> : null}
+      <p role="status">{busy ? 'Updating reminders…' : notice}</p>
     </Card>
   );
 }

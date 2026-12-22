@@ -240,7 +240,7 @@
 }
 
 .field__control:hover:not(:disabled) {
-  border-color: #b9b4aa;
+  border-color: var(--c-ink-muted);
 }
 
 .field__control:focus {
@@ -319,7 +319,7 @@ select.field__control {
 }
 
 .radio:hover {
-  border-color: #b9b4aa;
+  border-color: var(--c-ink-muted);
 }
 
 .radio:has(input:checked) {
@@ -566,4 +566,41 @@ select.field__control {
 .data-list__value {
   font-weight: 550;
   text-align: right;
+}
+
+.btn {
+  min-height: 44px;
+  white-space: normal;
+  max-width: 100%;
+  text-align: center;
+}
+.btn--sm {
+  min-height: 36px;
+}
+.field__control {
+  max-width: 100%;
+  min-width: 0;
+  border-color: #898b90;
+}
+.field__control:focus-visible,
+.paste-panel__textarea:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.card__header {
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .btn--sm,
+  .guided-question__help,
+  .guided-question__prefill {
+    min-height: 44px;
+  }
+  .field__control,
+  .paste-panel textarea {
+    font-size: 1rem;
+  }
+  .card {
+    padding: var(--s-4);
+  }
 }

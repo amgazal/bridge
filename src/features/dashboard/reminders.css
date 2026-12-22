@@ -74,3 +74,34 @@
     flex-direction: column;
   }
 }
+
+.reminders,
+.reminder-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reminders > .btn {
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reminders > p:empty {
+  display: none;
+}
+.reminder-row__details .reminder-status {
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+}
+.reminder-row__details :is(.reminder-status--failed, .reminder-status--cancelling) {
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+}
+.reminder-row__details .reminder-status--delivered {
+  background: var(--c-ok-soft);
+  color: var(--c-ok);
+}
+.reminder-row__details :is(.reminder-status--notifications_off, .reminder-status--cancelled) {
+  background: var(--c-surface-sunken);
+  color: var(--c-ink-soft);
+}

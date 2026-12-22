@@ -105,7 +105,7 @@ export function AccountPage() {
             </div>
           ) : (
             <>
-              <form className="account-controls" key={mode} onSubmit={submit}>
+              <form aria-busy={busy} className="account-controls" key={mode} onSubmit={submit}>
                 <label className="field">
                   Email
                   <input
@@ -160,7 +160,7 @@ export function AccountPage() {
               )}
             </>
           )}
-          {notice && <p role="status">{notice}</p>}
+          <p role="status">{busy ? 'Working…' : notice}</p>
         </div>
       </div>
     </AppShell>

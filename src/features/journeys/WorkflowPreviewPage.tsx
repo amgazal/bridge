@@ -1,3 +1,4 @@
+import { useBridge } from '../../hooks/useBridge';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { AppShell, PageHeader } from '../../components/AppShell';
 import { Badge } from '../../components/Badge';
@@ -14,6 +15,7 @@ import { findAuthority } from '../../workflows/types';
 import '../pathway/pathway.css';
 
 export function WorkflowPreviewPage() {
+  const { state } = useBridge();
   const { workflowId } = useParams();
   const workflow = getWorkflow(workflowId);
 
@@ -39,7 +41,11 @@ export function WorkflowPreviewPage() {
               <span aria-current="page">{workflow.navTitle}</span>
             </nav>
           }
-          aside={<Badge tone="brand" dot>Preview</Badge>}
+          aside={
+            <Badge tone="brand" dot>
+              Preview
+            </Badge>
+          }
         />
 
         <div className="stack-5">
@@ -47,15 +53,18 @@ export function WorkflowPreviewPage() {
             <InfoIcon size={18} className="preview-note__icon" />
             <div>
               <p className="preview-note__title">This journey is a preview</p>
-              <p className="preview-note__body">{workflow.previewNote}</p>
+              <p className="preview-note__body">
+                {workflow.previewNote?.replace(/^This journey is a preview\. /, '')}
+              </p>
+              {state.activeWorkflow && (
+                <Link className="resume-link" to="/dashboard">
+                  Return to dashboard
+                </Link>
+              )}
             </div>
           </div>
 
-          <NextActionCard
-            action={workflow.preview.nextAction}
-            workflow={workflow}
-            illustrative
-          />
+          <NextActionCard action={workflow.preview.nextAction} workflow={workflow} illustrative />
 
           <div className="preview-layout">
             <div className="stack-5">
@@ -108,10 +117,7 @@ export function WorkflowPreviewPage() {
                           {requirement.necessity === 'supporting' ? (
                             <Badge tone="neutral">Supporting</Badge>
                           ) : null}
-                          <TrustBadge
-                            level={requirement.trust}
-                            authority={authority?.shortLabel}
-                          />
+                          <TrustBadge level={requirement.trust} authority={authority?.shortLabel} />
                         </div>
                       </div>
                     );

@@ -62,91 +62,97 @@ export function DashboardPage() {
               ? `${state.profile.major} · ${state.cpt.internship.employer || workflow.navTitle}`
               : workflow.title
           }
-          intro="Everything Bridge knows about your situation, and the one thing to do next."
+
           aside={
-            progress ? <Badge tone="neutral">{progress.label}</Badge> : <Badge tone="brand">Preview</Badge>
+            progress ? (
+              <Badge tone="neutral">{progress.label}</Badge>
+            ) : (
+              <Badge tone="brand">Preview</Badge>
+            )
           }
         />
 
         <div className="stack-5">
           {/* 1 — Your next action */}
           {nextAction ? <NextActionCard action={nextAction} workflow={workflow} /> : null}
-          {isCpt ? <ReminderPanel /> : null}
 
-          {/* 2 — Current journey + 3 — Progress */}
-          <Card>
-            <div className="journey-summary">
-              <div className="journey-summary__text">
-                <p className="eyebrow">Current journey</p>
-                <h2 className="journey-summary__title">{workflow.title}</h2>
-                <p className="small muted measure">{workflow.description}</p>
+          <div className="dashboard-priorities">
+            <Card>
+              <div className="journey-summary">
+                <div className="journey-summary__text">
+                  <p className="eyebrow">Current journey</p>
+                  <h2 className="journey-summary__title">{workflow.title}</h2>
+                </div>
+                <div className="journey-summary__progress">
+                  {progress ? (
+                    <>
+                      <div className="row row--between" style={{ marginBottom: 'var(--s-2)' }}>
+                        <span className="small muted">Preparation steps</span>
+                        <span className="small" style={{ fontWeight: 600 }}>
+                          {progress.completed} / {progress.total}
+                        </span>
+                      </div>
+                      <Meter
+                        value={progress.completed}
+                        max={progress.total}
+                        tone={progress.completed === progress.total ? 'ok' : 'brand'}
+                        label="Journey progress"
+                      />
+                    </>
+                  ) : null}
+                  <LinkButton
+                    to="/journeys"
+                    variant="ghost"
+                    size="sm"
+                    className="journey-summary__change"
+                  >
+                    Change journey
+                  </LinkButton>
+                </div>
               </div>
-              <div className="journey-summary__progress">
-                {progress ? (
-                  <>
-                    <div className="row row--between" style={{ marginBottom: 'var(--s-2)' }}>
-                      <span className="small muted">Stages you control</span>
-                      <span className="small" style={{ fontWeight: 600 }}>
-                        {progress.completed} / {progress.total}
+            </Card>
+
+            {/* 4 — Blocking issues */}
+            <Card>
+              <CardHeader
+                title="Blocking issues"
+                action={
+                  blockers.length ? (
+                    <Badge tone="warn" dot>
+                      {blockers.length}
+                    </Badge>
+                  ) : (
+                    <Badge tone="ok" dot>
+                      None
+                    </Badge>
+                  )
+                }
+              />
+              {blockers.length === 0 ? (
+                <p className="small muted">
+                  Nothing is blocking you right now. Follow your next action above.
+                </p>
+              ) : (
+                <div className="confirm-list">
+                  {blockers.map((item) => (
+                    <div className="confirm-item" key={item.label}>
+                      <span
+                        className="confirm-item__mark confirm-item__mark--warn"
+                        aria-hidden="true"
+                      >
+                        <AlertIcon size={11} />
                       </span>
+                      <div>
+                        <p className="confirm-item__label">{item.label}</p>
+                        <p className="confirm-item__reason">{item.detail}</p>
+                      </div>
                     </div>
-                    <Meter
-                      value={progress.completed}
-                      max={progress.total}
-                      tone={progress.completed === progress.total ? 'ok' : 'brand'}
-                      label="Journey progress"
-                    />
-                  </>
-                ) : null}
-                <LinkButton
-                  to="/journeys"
-                  variant="ghost"
-                  size="sm"
-                  className="journey-summary__change"
-                >
-                  Change journey
-                </LinkButton>
-              </div>
-            </div>
-          </Card>
-
-          {/* 4 — Blocking issues */}
-          <Card>
-            <CardHeader
-              title="Blocking issues"
-              action={
-                blockers.length ? (
-                  <Badge tone="warn" dot>
-                    {blockers.length}
-                  </Badge>
-                ) : (
-                  <Badge tone="ok" dot>
-                    None
-                  </Badge>
-                )
-              }
-            />
-            {blockers.length === 0 ? (
-              <p className="small muted">
-                Nothing is blocking you right now. Follow your next action above.
-              </p>
-            ) : (
-              <div className="confirm-list">
-                {blockers.map((item) => (
-                  <div className="confirm-item" key={item.label}>
-                    <span className="confirm-item__mark confirm-item__mark--warn" aria-hidden="true">
-                      <AlertIcon size={11} />
-                    </span>
-                    <div>
-                      <p className="confirm-item__label">{item.label}</p>
-                      <p className="confirm-item__reason">{item.detail}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+          {isCpt ? <ReminderPanel /> : null}
           {isCpt ? (
             <div className="status-grid">
               <StatusCard
@@ -275,7 +281,10 @@ export function DashboardPage() {
                   <div className="confirm-list">
                     {checked.map((item) => (
                       <div className="confirm-item" key={item.label}>
-                        <span className="confirm-item__mark confirm-item__mark--ok" aria-hidden="true">
+                        <span
+                          className="confirm-item__mark confirm-item__mark--ok"
+                          aria-hidden="true"
+                        >
                           <CheckIcon size={11} />
                         </span>
                         <div>

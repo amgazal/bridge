@@ -2,6 +2,14 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readCode } from '../local/mail';
 
+async function checkAccessibility(page: Page) {
+  await expect(page.locator('main h1')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const scan = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(scan.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+}
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 async function signup(page: Page) {
   const email = crypto.randomUUID() + '@example.test';
@@ -84,6 +92,7 @@ test('recovery grant stays outside the app and new password works', async ({ pag
   await button(page, 'Request reset code').click();
   await page.getByLabel('Code from your email').fill(await readCode(email, 'Reset'));
   const password = crypto.randomUUID();
+  await checkAccessibility(page);
   await page.getByLabel(/New password/).fill(password);
   await button(page, 'Reset password').click();
   await expect(page.getByText(/Password updated/)).toBeVisible();
@@ -236,6 +245,8 @@ test('reauthentication prevents accidental deletion and preserves guest state', 
   await profile(page, 'Preserved guest');
   const { password } = await signup(page);
   await button(page, 'Delete account').click();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await checkAccessibility(page);
   await page.getByLabel('Current password').fill(crypto.randomUUID());
   await page.getByLabel(/I understand/).check();
   await button(page, 'Permanently delete account').click();
@@ -308,6 +319,19 @@ test('tabs announce a concurrent update and support explicit draft recovery', as
   await button(peer, 'Review changes').click();
   await expect(peer.getByText(/This tab · My draft/)).toBeVisible();
   await expect(peer.getByText(/Saved account · Remote version/)).toBeVisible();
+  await expect(peer.getByRole('heading', { name: 'Compare progress' })).toBeFocused();
+  await expect(peer.locator('.version-review')).toHaveCount(2);
+  await peer.setViewportSize({ width: 320, height: 640 });
+  await peer.locator('.version-review summary').first().click();
+  expect(await peer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(
+    (
+      await new AxeBuilder({ page: peer })
+        .include('.sync-status')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => v.id),
+  ).toEqual([]);
   peer.once('dialog', (d) => d.accept());
   await button(peer, 'Replace with this draft').click();
   await expect(peer.getByText('Saved to account')).toBeVisible();
@@ -380,6 +404,9 @@ test('dashboard reminder consent, timezone, edit, withdrawal and cancellation', 
   await page.goto('/dashboard');
   await button(page, 'Add reminder').click();
   const panel = page.locator('.reminders');
+  await expect(panel.getByLabel('Reminder', { exact: true })).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 710 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await panel.getByLabel('Reminder', { exact: true }).fill('Synthetic check');
   const future = (hours: number) =>
     new Date(Date.now() + hours * 3600000).toISOString().slice(0, 16);

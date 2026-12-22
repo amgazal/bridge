@@ -376,3 +376,33 @@
   border-radius: 50%;
   background: var(--c-warn);
 }
+
+.paste-panel__textarea {
+  border-color: #898b90;
+}
+.readiness:has(.readiness__fallback) .analysis-source {
+  background: var(--c-warn-soft);
+  border-color: var(--c-warn-border);
+  color: var(--c-warn);
+}
+@media (max-width: 1000px), (max-height: 780px) {
+  .paste-panel {
+    position: static;
+  }
+}
+@media (max-width: 720px) {
+  .paste-panel__textarea {
+    min-height: 200px;
+  }
+  .readiness {
+    gap: 16px;
+    padding: 16px;
+  }
+  .paste-panel__actions {
+    gap: 8px;
+  }
+  .paste-panel__actions .btn {
+    flex: 1 1 125px;
+    padding-inline: 8px;
+  }
+}

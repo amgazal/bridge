@@ -38,7 +38,7 @@ export function ProfilePage() {
         <PageHeader
           eyebrow="Step 2 of 3"
           title="Tell us about your studies"
-          intro="These details determine which rules apply to you and which questions Bridge asks later. Bridge is built for international students at any university — this prototype pilots the full workflow with F-1 students at Cornell, so those two fields are prefilled."
+          intro="This pilot covers F-1 students at Cornell. Check the prefilled details and add your study information."
         />
 
         <form
@@ -73,7 +73,9 @@ export function ProfilePage() {
               <SelectField
                 label="Degree level"
                 value={values.degreeLevel}
-                onChange={(value) => setField('degreeLevel', value as StudentProfile['degreeLevel'])}
+                onChange={(value) =>
+                  setField('degreeLevel', value as StudentProfile['degreeLevel'])
+                }
                 options={DEGREE_LEVELS}
                 error={errors.degreeLevel}
               />
@@ -115,14 +117,17 @@ export function ProfilePage() {
             </FormGrid>
 
             {!supportsPilot(values) && (
-              <p role="alert">This pilot covers Cornell F-1 students only. Please ask your own
-                university adviser for guidance. You can explore the fictional demo from the home page.</p>
+              <p role="alert">
+                This pilot covers Cornell F-1 students only. Please ask your own university adviser
+                for guidance. You can explore the fictional demo from the home page.
+              </p>
             )}
             <p className="privacy-note">
               <LockIcon size={15} className="privacy-note__icon" />
               <span>
                 Bridge never asks for your passport number, SSN, SEVIS ID, or any other sensitive
-                identifier. Guest profiles stay in this browser. Signed-in profiles use your account.
+                identifier. Guest profiles stay in this browser. Signed-in profiles use your
+                account.
               </span>
             </p>
           </div>

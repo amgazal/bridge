@@ -140,7 +140,10 @@ export function AccountData({ account }: { account: Account }) {
                 <>
                   <strong>This replaces all saved account progress.</strong>
                   {inventory(personalSnapshot(state))}
-                  <p>Export it first if you want to keep it.</p>
+                  <p>
+                    Export first to keep a copy. Replacing a preparation can also remove its
+                    reminders.
+                  </p>
                 </>
               )}
               <label>
@@ -185,14 +188,14 @@ export function AccountData({ account }: { account: Account }) {
         Check for changes
       </Button>
       {!deleting ? (
-        <Button variant="ghost" onClick={() => setDeleting(true)}>
+        <Button variant="ghost" className="danger-link" onClick={() => setDeleting(true)}>
           Delete account
         </Button>
       ) : (
         <form className="account-controls card" onSubmit={destroy}>
           <p>
-            Permanently delete {email}, all saved progress and active sessions. Unsaved edits will
-            be lost. Guest data and downloaded files remain.
+            Permanently delete {email}, all saved progress, reminders and active sessions. Unsaved
+            edits will be lost. Guest data and downloaded files remain.
           </p>
           <label>
             Current password

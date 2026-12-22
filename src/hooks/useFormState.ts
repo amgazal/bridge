@@ -39,6 +39,12 @@ export function useFormState<T extends object>(
       setErrors(nextErrors);
       setShowErrors(true);
       if (Object.keys(nextErrors).length === 0) onValid(values);
+      else
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLElement>('.field--invalid :is(input,select,textarea)')
+            ?.focus(),
+        );
     },
     [validate, values],
   );
