@@ -1,346 +1,98 @@
 # Bridge
 
-### From “What am I supposed to do?” to “Done.”
+Bridge is an action navigator for international students. It turns unfamiliar university and administrative processes into clear journeys: understand the process, prepare what you need, complete the steps you control, and know what comes next.
 
-**Bridge is an action navigator for international students.** It turns fragmented university, employment, immigration-adjacent, financial, and travel processes into clear journeys that show students what to understand, what to prepare, who decides, and what to do next.
+Built for the Stellic Pathfinders Challenge.
 
-**Live prototype:** https://bridge-navigator.netlify.app/  
-**Pathfinders demo:** https://vimeo.com/1220349547
+[Live prototype](https://bridge-navigator.netlify.app/) · [GitHub](https://github.com/amgazal/bridge) · [Challenge demo](https://vimeo.com/1220349547)
 
-> Bridge helps you prepare. Your university or international student adviser makes the official determination.
+## Why Bridge
 
-Bridge does not authorize employment, grant CPT or OPT, determine immigration status, provide legal advice, prepare or submit tax returns, replace university staff, or file government forms.
+International students often navigate processes that involve several offices, requirements, deadlines, and unfamiliar terms. Information may exist across websites, PDFs, and university forms, but knowing where to start, what applies to your situation, and what to prepare can still be difficult.
 
----
+Bridge was designed around that gap: make the sequence visible, explain each step, and identify who is responsible for what happens next.
 
-## The problem
+## Current scope
 
-International students are often given important information across university offices, government websites, PDFs, forms, and different people.
+The interactive prototype focuses on internship and Curricular Practical Training (CPT) preparation for F-1 students at Cornell University. Its guidance remains Cornell-specific even if a student enters another university in their profile.
 
-The information usually exists. The harder part is understanding:
+| Journey | Implementation |
+| --- | --- |
+| Internship offer / CPT | Interactive profile and internship setup, pathway, offer-letter checker, preparation worksheet, and dashboard |
+| On-campus employment | Preview pathway, requirements, sources, and responsibilities; no guided tools or progress tracking |
+| Optional Practical Training (OPT) | Preview pathway and preparation context; no filing-window calculator or document checker |
+| Travel, tax preparation, graduation, and other university processes | Catalog listings marked coming soon |
 
-- which requirements apply to you
-- what order the steps happen in
-- what you can complete yourself
-- what an institution or government agency must decide
-- what information or documents you need
-- what you should do next
+## How it works
 
-Bridge turns that fragmented experience into a guided path rather than another collection of links.
+1. Choose a journey. The CPT journey collects study and internship details to organize the preparation steps.
+2. Review the pathway: what to understand, what to prepare, and where an adviser or university takes over.
+3. Paste an offer letter to check seven details, including dates, hours, duties, work address, and a signature block. Results distinguish present, missing, and unclear details and suggest what to ask the employer for.
+4. Complete the preparation worksheet. Accept suggested answers from earlier entries, open explanations for unfamiliar questions, and flag items to discuss with an adviser.
+5. Use the dashboard to review progress, document gaps, and the next action. Official requests are completed outside Bridge.
 
----
+To explore with fictional data, select **Try the demo** on the landing page, open **I received an internship offer**, and continue through the prefilled setup. In **Offer letter**, select **Try demo offer letter** to load and analyze a sample that deliberately omits a full U.S. work address. Then explore **Worksheet** and **Dashboard**.
 
-## Current prototype
+## Product boundaries
 
-Bridge is designed for international students across universities. The current prototype pilots the complete workflow with **F-1 students at Cornell University**.
+Bridge organizes information and preparation steps. It does not provide legal advice, determine immigration status, authorize employment, approve CPT or OPT, prepare or file tax returns, submit government forms, or replace university advisers. Official decisions remain with the relevant university staff or authorities.
 
-| Journey | Category | Status |
-| --- | --- | --- |
-| I received an internship offer (CPT) | Work & career | **Available** — built end to end |
-| I’m starting an on-campus job | Work & career | **Preview** |
-| I’m preparing for OPT | Work & career | **Preview** |
-| I’m preparing for graduation | Work & career | Coming soon |
-| I’m traveling internationally | Travel & status | Coming soon |
-| I need to update an immigration document | Travel & status | Coming soon |
-| I’m filing U.S. taxes for the first time | Money & taxes | Coming soon |
-| I need help understanding a tax document | Money & taxes | Coming soon |
-| I’m considering changing my enrollment | College life | Coming soon |
-| I’m taking a leave of absence | College life | Coming soon |
-| I need help navigating a university process | College life | Coming soon |
+## Engineering
 
-**Available** journeys include a live workflow engine and guided tools.
+- **Shared workflow model.** Typed journey definitions separate stages, requirements, sources, and responsible authorities from the shared pathway and next-action components. The CPT journey adds an engine; previews supply static pathway data. See [workflows](src/workflows/).
+- **State-driven next actions.** The [CPT engine](src/workflows/cpt/engine.ts) uses ordered rules to select the next action from profile completeness, internship details, document findings, and worksheet answers. University review and authorization stages are never marked complete by Bridge.
+- **Reusable preparation forms.** The [guided form](src/components/GuidedForm.tsx) renders worksheet definitions with suggested answers and contextual help. React Context stores a shared profile and a separate CPT state slice; versioned browser storage includes migration from the previous state format.
+- **Validated analysis with a fallback.** A [Netlify function](netlify/functions/analyze-offer-letter.mts) requests structured offer-letter findings. Shared validation checks requirement IDs, statuses, and score bounds on the server and client. Failed requests fall back to a deterministic local analyzer; comparisons with entered internship details stay local.
+- **Responsive interface.** Custom CSS uses shared design tokens and layouts that collapse for smaller screens. Form controls associate labels and errors, and the interface includes visible focus styles and reduced-motion rules.
 
-**Preview** journeys have a real pathway, responsibilities, requirements, authorities, and trust model, but their guided tools are not yet implemented. They are clearly labelled as previews throughout the product.
+## Product decisions
 
-**Coming soon** journeys demonstrate the broader roadmap for Bridge.
-
----
-
-## How Bridge works
-
-Bridge is built around three ideas:
-
-### 1. Understand the whole process
-
-Students see the pathway before filling anything out: what happens, who is responsible, what is coming next, and where an official decision is required.
-
-### 2. Prepare what you need
-
-Bridge gathers relevant information, explains unfamiliar terms, checks documents where appropriate, and helps students prepare before opening an official university or government process.
-
-### 3. Always know the next action
-
-Rather than showing a long checklist and leaving the student to interpret it, Bridge identifies the most relevant next step based on the current journey state.
-
----
-
-## Trust model
-
-Bridge deliberately separates preparation from official decision-making.
-
-Every important piece of information falls into one of three states:
-
-- **You provided** — information entered by the student.
-- **Bridge checked** — Bridge inspected, organized, extracted, or compared information against a known requirement. This is never presented as an official determination.
-- **Authority confirms** — a university, adviser, employer, government agency, or other appropriate authority makes the decision.
-
-Where the authority is known, Bridge identifies it directly, such as **Cornell confirms**, **USCIS confirms**, or **SSA confirms**.
-
-Official sources remain visible throughout the experience so students can verify important information themselves.
-
----
-
-## Claude-powered offer letter analysis
-
-The Internship / CPT journey includes an AI-powered offer letter checker.
-
-A student can paste an internship offer letter and Bridge analyzes seven document details:
-
-1. identifiable employer
-2. internship start date
-3. internship end date
-4. hours per week
-5. duties or responsibilities
-6. full U.S. work address
-7. signature and date
-
-Each requirement is returned as:
-
-- **Present**
-- **Missing**
-- **Unclear**
-
-Bridge also shows supporting evidence from the document and provides a concrete next action when something needs attention.
-
-For example, the demo offer letter contains six of the seven details but does not include a complete U.S. street address. Bridge identifies that gap and tells the student exactly what to request from the employer.
-
-The AI does **not** determine CPT eligibility, predict university approval, or make an immigration decision. It checks **document readiness only**.
-
-If the AI service is unavailable, Bridge gracefully falls back to a deterministic local checker instead of breaking.
-
----
-
-## Demo
-
-A complete demo can be run directly from the landing page using **Try the demo**.
-
-The seeded scenario follows a fictional student through the Internship / CPT journey:
-
-1. Explore **Journeys** to see the broader Bridge platform.
-2. Open **On-campus employment** or **OPT** to see how the workflow model generalizes.
-3. Open **I received an internship offer** to enter the fully built CPT journey.
-4. Review the personalized **Pathway** and responsibility handoffs.
-5. Open **Offer letter** and select **Try demo offer letter**.
-6. Run the Claude-powered analysis.
-7. See the letter score **86% — 6 present, 1 missing**.
-8. Review the missing U.S. work address and Bridge’s recommended next action.
-9. Use the **Worksheet** to prepare information for the university process.
-10. Review the **Dashboard** for progress, blockers, next action, Bridge-checked information, and authority-confirmed information.
-
----
-
-## Architecture
-
-Bridge uses a reusable workflow architecture rather than separate hard-coded pages for every student process.
-
-```text
-src/
-  workflows/
-    types.ts              WorkflowDefinition, Stage, Requirement,
-                          Authority, Source, TrustLevel
-    registry.ts           Journey catalog, categories, lookup helpers
-    cpt/                  Full CPT definition, engine, worksheet, progress
-    campus-job/           On-campus employment preview definition
-    opt/                  OPT preview definition
-
-  components/
-    WorkflowCard
-    Pathway
-    NextAction
-    TrustBadge
-    SourceReference
-    GuidedForm
-    HelpDrawer
-    DocumentChecker
-    AppShell
-    form primitives
-
-  features/
-    landing/
-    journeys/
-    onboarding/
-    internship/
-    pathway/
-    offer-checker/
-    cpt-prep/
-    dashboard/
-
-  state/
-    Context, provider, versioned state, hydration
-
-  hooks/
-    useBridge
-    useActiveWorkflow
-    useFormState
-
-  data/
-    Offer-check definitions
-    Demo scenario
-    Demo offer letter
-    Form options
-
-  types/
-    aiAnalysis.ts         Typed AI analysis response
-
-  utils/
-    aiAnalysisAdapter.ts
-    aiOfferLetterClient.ts
-    deterministic analyzer
-    validation
-    formatting
-    storage
-
-  styles/
-    Design tokens
-    Base styles
-    Workflow components
-
-netlify/
-  functions/
-    analyze-offer-letter.mts
-```
-
-A `WorkflowDefinition` describes the journey ID, title, category, availability, stages, responsible party per stage, requirements, authorities, sources, tools, and where human confirmation is required.
-
-Interactive journeys add a `WorkflowEngine` that determines:
-
-- current pathway state
-- next action
-- progress
-- blockers
-- what Bridge checked
-- what an authority must confirm
-
-Preview journeys use the same shared components and trust model, allowing Bridge to expand without rebuilding the product architecture for every new process.
-
-State is namespaced by journey and stored locally under the current versioned `bridge.state` storage model.
-
----
-
-## AI architecture
-
-The Anthropic API key is never exposed to the browser.
-
-```text
-Student's offer letter
-        ↓
-Bridge frontend
-        ↓
-Netlify serverless function
-        ↓
-Claude API
-        ↓
-Validated structured response
-        ↓
-Bridge results + next action
-```
-
-The frontend sends only the offer-letter text required for analysis.
-
-The server function requests structured output, validates the response before it reaches the interface, and rejects malformed results rather than allowing them to crash the application.
-
-Failure cases including an unavailable API, missing configuration, timeout, malformed response, or network failure fall back to the local deterministic analyzer.
-
----
-
-## Privacy and safety
-
-Bridge does not ask students for passport numbers, Social Security numbers, SEVIS IDs, or other highly sensitive identifiers.
-
-Profile, journey, and worksheet information is stored locally in the browser.
-
-Offer-letter text is sent for server-side analysis only when the student explicitly chooses **Check my letter**.
-
-The Anthropic API key remains server-side and is never exposed to the browser or committed to the repository.
-
-Bridge is a preparation tool. Universities, advisers, employers, government agencies, and other appropriate authorities remain the official decision-makers.
-
----
+- **Start with one complete preparation journey.** CPT provides the working example; preview and coming-soon labels make the broader scope visible without presenting planned tools as available.
+- **Show the process and its handoffs.** The pathway pairs steps with responsibilities, while the next-action card gives the student a concrete place to continue.
+- **Make the source of information explicit.** “You provided,” “Bridge checked,” and “Authority confirms” distinguish student entries, application checks, and decisions made elsewhere.
+- **Explain questions where they arise.** Worksheet help covers what a question means, why it matters, where to find the answer, and who must confirm it.
 
 ## Tech stack
 
-- **React**
-- **TypeScript**
-- **Vite**
-- **Claude API**
-- **Netlify Functions**
-- **Netlify**
-- **Git / GitHub**
-- **Playwright** for responsive and interaction QA
-- **oxlint**
-- **Custom CSS**
-
----
+| Area | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, React Router, Vite |
+| Styling | Custom CSS with shared design tokens |
+| Offer-letter analysis | Anthropic SDK / Claude API, Zod for structured output, local rule-based fallback |
+| Deployment | Netlify static hosting and Netlify Functions |
+| Checks | TypeScript and oxlint |
 
 ## Running locally
 
-### 1. Install dependencies
+Use Node.js 22.12 or newer and npm, matching the requirements of the locked tooling dependencies.
 
 ```bash
+git clone https://github.com/amgazal/bridge.git
+cd bridge
 npm install
-```
-
-### 2. Optional: enable Claude analysis
-
-Create a local `.env` file:
-
-```env
-ANTHROPIC_API_KEY=your_key_here
-```
-
-Never commit this file.
-
-Without an API key, Bridge can still use its deterministic fallback analysis.
-
-### 3. Start the development server
-
-```bash
 npm run dev
 ```
 
-Then open:
+Open the local URL printed by Vite, normally `http://localhost:5173`.
 
-**http://localhost:5173**
+AI analysis is optional. To enable it, copy the environment template:
 
----
+```bash
+cp .env.example .env
+```
 
-## Available commands
+Set `ANTHROPIC_API_KEY` in `.env` and restart the development server. The optional `ANTHROPIC_MODEL` variable overrides the model configured in the function. The [Vite configuration](vite.config.ts) serves the analysis endpoint locally, so the Netlify CLI is not required. Without a working API configuration, the offer-letter checker uses its local fallback.
 
-| Command | What it does |
+| Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the development server with hot reload |
-| `npm run build` | Type check and create the production build |
-| `npm run typecheck` | Run TypeScript checks only |
+| `npm run dev` | Start Vite and the local analysis endpoint |
+| `npm run build` | Type-check the app, Vite configuration, and function; build the frontend into `dist/` |
+| `npm run typecheck` | Run the TypeScript project checks |
 | `npm run lint` | Run oxlint |
-| `npm run preview` | Serve the production build locally |
+| `npm run preview` | Serve the built frontend locally; does not run the analysis function |
 
----
+## Data and deployment
 
-## Deployment
+Profile, internship, worksheet, and saved offer-letter results and text are stored in the browser under `bridge.state`. There is no account or database sync. Selecting **Check my letter** or **Try demo offer letter** sends letter text to the analysis endpoint; when configured, the function forwards it to the Claude API. Profile and worksheet fields are not included in that request. API credentials stay on the server, and `.env` files are gitignored.
 
-The production application is deployed through **Netlify** from the `main` branch of this repository.
-
-The Claude integration runs through a Netlify serverless function with `ANTHROPIC_API_KEY` configured as a server-side environment variable.
-
-**Live application:**  
-https://bridge-navigator.netlify.app/
-
----
-
-## Built for Stellic Pathfinders
-
-Bridge was built for the **Stellic Pathfinders** challenge around a simple idea:
-
-> The difficult part of many international-student processes is not finding one rule. It is understanding the entire path, knowing who decides what, and knowing what to do next.
-
-The Internship / CPT journey is the first complete implementation of that idea. On-campus employment and OPT demonstrate how the same workflow system can extend to other high-friction student processes, with additional journeys planned across work, travel, finances, and college life.
+[netlify.toml](netlify.toml) configures `npm run build`, the `dist/` publish directory, functions in `netlify/functions/`, and the single-page application routing fallback. Set `ANTHROPIC_API_KEY` in the Netlify server environment to enable hosted AI analysis.
