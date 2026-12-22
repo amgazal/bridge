@@ -31,3 +31,6 @@ dist-ssr
 # Browser test output
 /test-results/
 /playwright-report/
+
+supabase/.temp/
+supabase/.branches/
