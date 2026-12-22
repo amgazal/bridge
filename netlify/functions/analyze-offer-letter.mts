@@ -59,7 +59,7 @@ Requirements to check, by id:
 7. signature — a signature block and a date. You are reading plain text, where a handwritten or graphical signature can never appear, so do not require one: a closing (such as "Sincerely"), the sender's name, and a date together count as "present". Use "unclear" if the sender's name or the date is absent, and "missing" if there is no closing or sender at all.
 
 Rules, in priority order:
-- Never invent evidence. The "evidence" field must be text copied verbatim from the letter. If you cannot copy exact text, use an empty string.
+- Give a verbatim excerpt of at most 240 characters for every present item. Never invent evidence. The "evidence" field must be text copied verbatim from the letter. If you cannot copy exact text, use an empty string.
 - Never infer information that is not literally present. Do not guess a date from a season, a duration, or context.
 - If a detail is present but vague, ambiguous, or only partially stated, use "unclear" — not "present" and not "missing".
 - Use "present" only when the detail is explicitly and specifically stated.
@@ -122,7 +122,7 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
-  const client = new Anthropic({ apiKey, timeout: REQUEST_TIMEOUT_MS, maxRetries: 1 });
+  const client = new Anthropic({ apiKey, timeout: REQUEST_TIMEOUT_MS, maxRetries: 0 });
 
   try {
     // Only the letter goes to the model — no profile, internship, or app state.
@@ -149,7 +149,7 @@ export default async function handler(request: Request): Promise<Response> {
 
     // Re-validate with the shared validator even though the schema constrained
     // the shape — this is the gate the UI depends on.
-    const analysis = parseAiAnalysis(response.parsed_output);
+    const analysis = parseAiAnalysis(response.parsed_output, letterText);
     if (!analysis) {
       return fail('malformed-response', 'The model returned an unusable result.', 502);
     }
@@ -171,4 +171,5 @@ export default async function handler(request: Request): Promise<Response> {
 
 export const config: Config = {
   path: '/api/analyze-offer-letter',
+  rateLimit: { action: 'rate_limit', aggregateBy: 'ip', windowSize: 60, windowLimit: 10 },
 };

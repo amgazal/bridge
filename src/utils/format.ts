@@ -25,7 +25,8 @@ export function parseIsoDate(iso: string): Date | null {
   if (!match) return null;
   const [, year, month, day] = match;
   const date = new Date(Number(year), Number(month) - 1, Number(day));
-  return Number.isNaN(date.getTime()) ? null : date;
+  return date.getFullYear() === Number(year) && date.getMonth() + 1 === Number(month)
+    && date.getDate() === Number(day) ? date : null;
 }
 
 export function daysUntil(iso: string, from: Date = new Date()): number | null {

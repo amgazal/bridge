@@ -18,6 +18,8 @@ export interface BridgeContextValue {
   setReviewedRequirements: (reviewed: boolean) => void;
   /** Loads the fictional demo student and employer. */
   startDemo: () => void;
+  storageError: boolean;
+  exitDemo: () => void;
   resetAll: () => void;
 }
 

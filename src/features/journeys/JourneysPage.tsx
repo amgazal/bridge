@@ -49,7 +49,7 @@ export function JourneysPage() {
                 <WorkflowCard
                   key={workflow.id}
                   workflow={workflow}
-                  onOpen={(opened) => setActiveWorkflow(opened.id)}
+                  onOpen={workflow.status === 'available' ? () => setActiveWorkflow(workflow.id) : undefined}
                 />
               ))}
             </div>

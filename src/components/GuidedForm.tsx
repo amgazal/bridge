@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Badge } from './Badge';
 import { Card } from './Card';
 import { DateField, RadioField, SelectField, TextAreaField, TextField } from './Form';
@@ -35,6 +35,7 @@ export function GuidedForm({
   onToggleFlag,
 }: GuidedFormProps) {
   const [helpFor, setHelpFor] = useState<GuidedQuestion | null>(null);
+  const closeHelp = useCallback(() => setHelpFor(null), []);
 
   return (
     <>
@@ -77,7 +78,7 @@ export function GuidedForm({
           authorityLabel={authorityLabel}
           flagged={flagged.includes(helpFor.id)}
           onToggleFlag={() => onToggleFlag(helpFor.id)}
-          onClose={() => setHelpFor(null)}
+          onClose={closeHelp}
         />
       ) : null}
     </>

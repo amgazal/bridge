@@ -1,3 +1,4 @@
+import { readiness } from './readiness';
 import { OFFER_CHECKS } from '../data/offerCheckDefinitions';
 import type {
   CheckStatus,
@@ -5,7 +6,6 @@ import type {
   OfferCheckId,
   OfferCheckResult,
   OfferLetterAnalysis,
-  ReadinessBand,
 } from '../types';
 import { formatDateLong, parseIsoDate, truncate } from './format';
 
@@ -88,6 +88,21 @@ function windowAround(text: string, index: number, before = 90, after = 130): st
   return `${start > 0 ? '… ' : ''}${clean}${end < text.length ? ' …' : ''}`;
 }
 
+// Normalize the supported U.S. document formats without Date's rollover or timezone parsing.
+function calendarDate(value?: string): string | null {
+  if (!value) return null;
+  if (parseIsoDate(value)) return value;
+  const parts = value.toLowerCase().replace(/(\d)(st|nd|rd|th)\b/, '$1').split(/[,\s/-]+/);
+  if (parts.length !== 3 || parts[2].length !== 4) return null;
+  const [first, second, year] = parts;
+  const monthNames = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const named = (name: string) => monthNames.indexOf(name.slice(0, 3)) + 1;
+  const month = named(first) || named(second) || Number(first);
+  const day = named(second) ? first : second;
+  const iso = year + '-' + String(month).padStart(2,'0') + '-' + day.padStart(2,'0');
+  return parseIsoDate(iso) ? iso : null;
+}
+
 interface Located {
   value: string;
   index: number;
@@ -100,7 +115,7 @@ function findDateNear(text: string, keywords: RegExp, radius = 140): Located | n
   while ((match = keyword.exec(text)) !== null) {
     const slice = text.slice(match.index, match.index + radius);
     const date = DATE_PATTERN.exec(slice);
-    if (date) {
+    if (date && calendarDate(date[0])) {
       return { value: date[0], index: match.index + date.index };
     }
   }
@@ -132,7 +147,7 @@ const startDateRule: Rule = (text) => {
   }
 
   const range = /\bfrom\s+([^,\n]{4,30})\s+(?:to|through|until|–|-)\s+([^,\n.]{4,30})/i.exec(text);
-  if (range && DATE_PATTERN.test(range[1])) {
+  if (range && calendarDate(DATE_PATTERN.exec(range[1])?.[0])) {
     return {
       status: 'present',
       evidence: truncate(range[0], 180),
@@ -173,7 +188,7 @@ const endDateRule: Rule = (text) => {
   }
 
   const range = /\bfrom\s+([^,\n]{4,30})\s+(?:to|through|until|–|-)\s+([^,\n.]{4,30})/i.exec(text);
-  if (range && DATE_PATTERN.test(range[2])) {
+  if (range && calendarDate(DATE_PATTERN.exec(range[2])?.[0])) {
     return {
       status: 'present',
       evidence: truncate(range[0], 180),
@@ -428,6 +443,9 @@ export function buildConsistencyNotes(text: string, internship: InternshipInfo):
     }
   }
 
+  const documentDates = new Set(
+    Array.from(text.matchAll(new RegExp(DATE_PATTERN.source, 'gi')), match => calendarDate(match[0])),
+  );
   for (const [field, label] of [
     ['startDate', 'start date'],
     ['endDate', 'end date'],
@@ -435,8 +453,7 @@ export function buildConsistencyNotes(text: string, internship: InternshipInfo):
     const iso = internship[field];
     if (!iso || !parseIsoDate(iso)) continue;
     const long = formatDateLong(iso);
-    const [monthDay] = long.split(',');
-    if (monthDay && !haystack.includes(monthDay.toLowerCase())) {
+    if (!documentDates.has(iso)) {
       notes.push(
         `You entered ${long} as your ${label}, and that date does not appear in this letter. Double-check which one is right.`,
       );
@@ -447,18 +464,6 @@ export function buildConsistencyNotes(text: string, internship: InternshipInfo):
 }
 
 /* -------------------------------- Analyze -------------------------------- */
-
-const SCORE_BY_STATUS: Record<CheckStatus, number> = {
-  present: 1,
-  unclear: 0.5,
-  missing: 0,
-};
-
-export function bandFor(score: number): ReadinessBand {
-  if (score >= 90) return 'ready';
-  if (score >= 60) return 'almost';
-  return 'needs-work';
-}
 
 export function analyzeOfferLetter(
   rawText: string,
@@ -476,16 +481,9 @@ export function analyzeOfferLetter(
     return { id: definition.id, ...outcome };
   });
 
-  const total = checks.reduce((sum, check) => sum + SCORE_BY_STATUS[check.status], 0);
-  const score = Math.round((total / checks.length) * 100);
-
   return {
-    score,
-    band: bandFor(score),
+    ...readiness(checks),
     checks,
-    presentCount: checks.filter((c) => c.status === 'present').length,
-    unclearCount: checks.filter((c) => c.status === 'unclear').length,
-    missingCount: checks.filter((c) => c.status === 'missing').length,
     consistencyNotes: compareWithEnteredDetails ? buildConsistencyNotes(text, internship) : [],
     source: 'local',
   };

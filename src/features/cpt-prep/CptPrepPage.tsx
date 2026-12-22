@@ -96,8 +96,8 @@ export function CptPrepPage() {
                 </h3>
                 <p className="small muted measure">
                   {progress.isComplete
-                    ? 'Take this to your adviser meeting, then submit Cornell’s official request.'
-                    : 'Your answers save automatically as you type. You can come back to this at any time.'}
+                    ? 'Review your dashboard and discuss any open questions with your adviser.'
+                    : 'Review your answers and flag questions for your adviser.'}
                 </p>
               </div>
               <LinkButton to="/dashboard" variant="secondary" withArrow>

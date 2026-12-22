@@ -68,6 +68,7 @@ export const CPT_SOURCES: Source[] = [
 export const CPT_STAGES: WorkflowStage[] = [
   {
     id: 'offer-received',
+    preparation: true,
     title: 'Offer received',
     summary: 'You have a written internship offer with dates, hours, duties, and a work address.',
     owner: 'employer',
@@ -77,6 +78,7 @@ export const CPT_STAGES: WorkflowStage[] = [
   },
   {
     id: 'review-requirements',
+    preparation: true,
     title: 'Review CPT requirements',
     summary: 'Understand what CPT is and what has to be true before you request it.',
     owner: 'you',
@@ -84,6 +86,7 @@ export const CPT_STAGES: WorkflowStage[] = [
   },
   {
     id: 'check-offer-letter',
+    preparation: true,
     title: 'Check offer letter',
     summary: 'Confirm your letter contains the details a CPT request is built from.',
     owner: 'you',
@@ -92,6 +95,7 @@ export const CPT_STAGES: WorkflowStage[] = [
   },
   {
     id: 'prepare-request',
+    preparation: true,
     title: 'Prepare university request',
     summary: 'Gather your answers so Cornell’s official request takes minutes, not days.',
     owner: 'you',

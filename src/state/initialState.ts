@@ -7,7 +7,7 @@ import type {
 } from '../types';
 
 /** Bumped when the persisted shape changes. */
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 export const EMPTY_PROFILE: StudentProfile = {
   university: 'Cornell University',
@@ -55,57 +55,3 @@ export const INITIAL_STATE: BridgeState = {
   profile: EMPTY_PROFILE,
   cpt: EMPTY_CPT,
 };
-
-/**
- * Brings older persisted state forward instead of discarding a student's work.
- * Returns null when the state is too old to migrate.
- */
-function migrate(partial: Partial<BridgeState>): Partial<BridgeState> | null {
-  if (partial.version === STATE_VERSION) return partial;
-
-  // v2 → v3: analyses gained a `source`. Everything stored then was local.
-  if (partial.version === 2) {
-    const analysis = partial.cpt?.offerLetter?.analysis;
-    return {
-      ...partial,
-      version: STATE_VERSION,
-      cpt: partial.cpt
-        ? {
-            ...partial.cpt,
-            offerLetter: {
-              ...partial.cpt.offerLetter,
-              analysis: analysis ? { ...analysis, source: 'local' } : null,
-            },
-          }
-        : undefined,
-    };
-  }
-
-  return null;
-}
-
-/**
- * Merges persisted state over the defaults so a field added in a later build
- * does not break a student who already has data in localStorage.
- */
-export function hydrate(stored: unknown): BridgeState {
-  if (!stored || typeof stored !== 'object') return INITIAL_STATE;
-  const partial = migrate(stored as Partial<BridgeState>);
-  if (!partial) return INITIAL_STATE;
-
-  return {
-    ...INITIAL_STATE,
-    ...partial,
-    profile: { ...EMPTY_PROFILE, ...partial.profile },
-    cpt: {
-      ...EMPTY_CPT,
-      ...partial.cpt,
-      internship: { ...EMPTY_INTERNSHIP, ...partial.cpt?.internship },
-      offerLetter: { ...EMPTY_OFFER_LETTER, ...partial.cpt?.offerLetter },
-      worksheet: { ...partial.cpt?.worksheet },
-      flaggedForAdviser: Array.isArray(partial.cpt?.flaggedForAdviser)
-        ? partial.cpt.flaggedForAdviser
-        : [],
-    },
-  };
-}

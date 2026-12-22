@@ -12,6 +12,7 @@ import type {
 import { CPT_STAGES } from './definition';
 import {
   confirmationItems,
+  supportsPilot,
   internshipProgress,
   profileProgress,
   worksheetProgress,
@@ -45,6 +46,18 @@ function getNextAction(state: BridgeState): NextAction {
       trust: 'student-provided',
       why: 'Your program and enrollment history shape which CPT rules apply to you.',
       cta: { label: 'Finish profile', to: '/profile' },
+    };
+  }
+
+  if (!supportsPilot(state.profile)) {
+    return {
+      id: 'unsupported-profile',
+      title: 'This pilot covers Cornell F-1 students only',
+      description: 'Ask your own university adviser about your next steps.',
+      tone: 'waiting',
+      trust: 'student-provided',
+      why: 'Bridge has no personalized guidance for this profile.',
+      cta: { label: 'Review profile', to: '/profile' },
     };
   }
 
@@ -244,8 +257,8 @@ function buildPathway(state: BridgeState): PathwayStage[] {
       };
 
   /* 5–7 — Cornell's stages. Bridge never marks these complete. */
-  const readyToSubmit =
-    worksheet.isComplete && internship.isComplete && analysis !== null && analysis.missingCount === 0;
+  const next = getNextAction(state);
+  const readyToSubmit = next.id === 'submit-to-cornell';
 
   outcomes['academic-review'] = {
     status: 'upcoming',
@@ -277,7 +290,7 @@ function buildPathway(state: BridgeState): PathwayStage[] {
     ...outcomes[definition.id],
   }));
 
-  return markCurrent(stages, stageForAction(getNextAction(state).id));
+  return markCurrent(stages, stageForAction(next.id));
 }
 
 /**
@@ -318,8 +331,9 @@ function markCurrent(stages: PathwayStage[], currentId: string): PathwayStage[] 
 
 function progress(state: BridgeState): ProgressReading {
   const stages = buildPathway(state);
-  const preparable = stages.filter((stage) => !stage.requiresAuthorityDecision).length;
-  const done = stages.filter((stage) => stage.status === 'complete').length;
+  const preparation = stages.filter(stage => stage.preparation);
+  const preparable = preparation.length;
+  const done = preparation.filter(stage => stage.status === 'complete').length;
   return {
     completed: done,
     total: preparable,

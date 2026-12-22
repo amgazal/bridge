@@ -42,20 +42,29 @@ export const FALLBACK_REASON: Record<AnalysisFailureCode, string> = {
  * Every failure path — unreachable, non-JSON, malformed, timed out — surfaces
  * as an `AiAnalysisError` so the caller can fall back deterministically.
  */
-export async function requestAiAnalysis(letterText: string): Promise<AiAnalysis> {
+export async function requestAiAnalysis(
+  letterText: string,
+  signal?: AbortSignal,
+): Promise<AiAnalysis> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
   const body: AnalyzeRequestBody = { letterText };
 
   let response: Response;
+  let payload: unknown;
   try {
     response = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
-      signal: controller.signal,
+      signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
     });
+    if (response.status === 429) {
+      throw new AiAnalysisError('rate-limited', FALLBACK_REASON['rate-limited']);
+    }
+    payload = await response.json();
   } catch (error) {
+    if (error instanceof AiAnalysisError) throw error;
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new AiAnalysisError('timeout', FALLBACK_REASON.timeout);
     }
@@ -64,16 +73,8 @@ export async function requestAiAnalysis(letterText: string): Promise<AiAnalysis>
     clearTimeout(timer);
   }
 
-  // A dev server without functions returns the SPA shell, not JSON.
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new AiAnalysisError('unreachable', FALLBACK_REASON.unreachable);
-  }
-
-  const parsed = parseAnalyzeResponse(payload);
-  if (!parsed) {
+  const parsed = parseAnalyzeResponse(payload, letterText);
+  if (!parsed || (!response.ok && parsed.ok)) {
     throw new AiAnalysisError('malformed-response', FALLBACK_REASON['malformed-response']);
   }
 

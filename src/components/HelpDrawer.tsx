@@ -31,6 +31,7 @@ export function HelpDrawer({
   onToggleFlag,
 }: HelpDrawerProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -41,6 +42,14 @@ export function HelpDrawer({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === CLOSE_KEY) onClose();
+      if (event.key !== 'Tab' || !drawer.current) return;
+      const controls = drawer.current.querySelectorAll<HTMLElement>('button:enabled, input:enabled');
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     document.body.style.overflow = 'hidden';
@@ -64,6 +73,7 @@ export function HelpDrawer({
     <>
       <div className="drawer__backdrop" onClick={onClose} />
       <aside
+        ref={drawer}
         className="drawer"
         role="dialog"
         aria-modal="true"

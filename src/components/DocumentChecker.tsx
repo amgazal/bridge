@@ -90,6 +90,7 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
       ) : null}
 
       <div className="check-list">
+        <h2 className="visually-hidden">Document findings</h2>
         {definitions.map((definition) => {
           const result = analysis.checks.find((check) => check.id === definition.id);
           if (!result) return null;

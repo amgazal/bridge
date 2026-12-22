@@ -31,8 +31,7 @@ export function PathwayPage() {
     }
   }, [location.hash]);
 
-  const completed = stages.filter((stage) => stage.status === 'complete').length;
-  const youControl = stages.filter((stage) => !stage.requiresAuthorityDecision).length;
+  const progress = workflow.engine?.progress(state);
 
   return (
     <AppShell>
@@ -43,14 +42,12 @@ export function PathwayPage() {
           title={workflow.title}
           intro={
             <>
-              {stages.length} stages from start to finish. Bridge helps with the {youControl} you
-              control — the rest belong to an authority, and you will see exactly where the handoff
-              happens.
+              {stages.length} stages from start to finish. Bridge tracks preparation separately from university decisions and starting work.
             </>
           }
           aside={
             <Badge tone="neutral">
-              {completed} of {stages.length} stages complete
+              {progress?.label}
             </Badge>
           }
         />

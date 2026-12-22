@@ -96,6 +96,7 @@ export interface Requirement {
 export type StageOwner = 'you' | 'employer' | 'authority';
 
 export interface WorkflowStage {
+  preparation?: boolean;
   id: string;
   title: string;
   summary: string;

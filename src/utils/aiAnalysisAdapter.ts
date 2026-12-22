@@ -1,6 +1,7 @@
 import type { AiAnalysis } from '../types/aiAnalysis';
-import type { CheckStatus, OfferCheckId, OfferCheckResult, OfferLetterAnalysis } from '../types';
-import { bandFor } from './offerLetterAnalyzer';
+import { OFFER_CHECK_BY_ID } from '../data/offerCheckDefinitions';
+import type { OfferCheckResult, OfferLetterAnalysis } from '../types';
+import { readiness } from './readiness';
 
 /**
  * Maps a validated Claude result onto the shape the existing UI already
@@ -9,30 +10,28 @@ import { bandFor } from './offerLetterAnalyzer';
  */
 export function toOfferLetterAnalysis(ai: AiAnalysis, model: string): OfferLetterAnalysis {
   const checks: OfferCheckResult[] = ai.requirements.map((requirement) => ({
-    id: requirement.id as OfferCheckId,
-    status: requirement.status as CheckStatus,
+    id: requirement.id,
+    status: requirement.status,
     evidence: requirement.evidence,
-    // The deterministic engine's `note` and the model's `explanation` occupy
-    // the same slot; the action is rendered separately as "What to do".
-    note: requirement.explanation,
-    actionNeeded: requirement.actionNeeded,
+    // Model prose may make unsupported recommendations. Use Bridge's own actions.
+    note:
+      requirement.status === 'present'
+        ? 'Review the excerpt below.'
+        : requirement.status === 'unclear'
+          ? 'This detail needs review.'
+          : 'No clear evidence found.',
   }));
 
-  const count = (status: CheckStatus) => checks.filter((check) => check.status === status).length;
-  const score = Math.max(0, Math.min(100, Math.round(ai.readinessScore)));
-
+  const gap = checks.find((check) => check.status !== 'present');
   return {
-    score,
-    band: bandFor(score),
+    ...readiness(checks),
+    nextAction: gap
+      ? OFFER_CHECK_BY_ID[gap.id].howToFix
+      : 'Review the excerpts and keep a copy of your letter.',
     checks,
-    presentCount: count('present'),
-    unclearCount: count('unclear'),
-    missingCount: count('missing'),
     // Cross-checking against entered details stays a local, deterministic job.
     consistencyNotes: [],
     source: 'claude',
     model,
-    summary: ai.summary,
-    nextAction: ai.nextAction,
   };
 }

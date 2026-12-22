@@ -69,7 +69,7 @@ export default defineConfig(({ mode }) => {
   // passed to `define`, so no secret can reach the client bundle.
   const env = loadEnv(mode, process.cwd(), '');
   for (const key of ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL']) {
-    if (env[key] && !process.env[key]) process.env[key] = env[key];
+    if (env[key] && process.env[key] === undefined) process.env[key] = env[key];
   }
 
   return { plugins: [react(), devFunctionsPlugin()] };

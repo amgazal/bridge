@@ -17,6 +17,7 @@ import { useBridge } from '../../hooks/useBridge';
 import { useFormState } from '../../hooks/useFormState';
 import type { StudentProfile } from '../../types';
 import { validateProfile } from '../../utils/validation';
+import { supportsPilot } from '../../workflows/cpt/progress';
 import { SETUP_STEPS } from './steps';
 import './onboarding.css';
 
@@ -46,6 +47,7 @@ export function ProfilePage() {
           onSubmit={(event) => {
             event.preventDefault();
             submit((valid) => {
+              if (!supportsPilot(valid)) return;
               saveProfile(valid);
               navigate('/internship');
             });
@@ -57,7 +59,7 @@ export function ProfilePage() {
                 label="University"
                 value={values.university}
                 onChange={(value) => setField('university', value)}
-                helper="Any university. Cornell is the current pilot."
+                helper="This pilot supports Cornell University."
                 error={errors.university}
               />
               <SelectField
@@ -112,12 +114,15 @@ export function ProfilePage() {
               </FormRow>
             </FormGrid>
 
+            {!supportsPilot(values) && (
+              <p role="alert">This pilot covers Cornell F-1 students only. Please ask your own
+                university adviser for guidance. You can explore the fictional demo from the home page.</p>
+            )}
             <p className="privacy-note">
               <LockIcon size={15} className="privacy-note__icon" />
               <span>
                 Bridge never asks for your passport number, SSN, SEVIS ID, or any other sensitive
-                identifier. Nothing here is needed to prepare for CPT, and everything you enter stays
-                in this browser.
+                identifier. Profile fields stay in this browser.
               </span>
             </p>
           </div>
@@ -126,7 +131,7 @@ export function ProfilePage() {
             <LinkButton to="/journeys" variant="ghost">
               Back
             </LinkButton>
-            <Button type="submit" withArrow>
+            <Button type="submit" disabled={!supportsPilot(values)} withArrow>
               Continue to internship
             </Button>
           </FormActions>

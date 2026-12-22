@@ -5,6 +5,8 @@
  * bundle and the server function, and it must never pull in the Anthropic SDK.
  */
 
+import { readiness } from '../utils/readiness.ts';
+
 export const REQUIREMENT_IDS = [
   'employer-document',
   'start-date',
@@ -82,15 +84,16 @@ function nullableString(value: unknown, max: number): string | null {
  * 0–100. Anything else returns null so the caller can fall back rather than
  * render a half-parsed object.
  */
-export function parseAiAnalysis(input: unknown): AiAnalysis | null {
+export function parseAiAnalysis(input: unknown, letterText: string): AiAnalysis | null {
   if (!input || typeof input !== 'object') return null;
   const raw = input as Record<string, unknown>;
 
   if (!Array.isArray(raw.requirements)) return null;
   if (!isNonEmptyString(raw.summary) || !isNonEmptyString(raw.nextAction)) return null;
 
-  const score = Number(raw.readinessScore);
-  if (!Number.isFinite(score) || score < 0 || score > 100) return null;
+  const document = letterText.replace(/\s+/g, ' ').trim();
+  const score = raw.readinessScore;
+  if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 100) return null;
 
   const byId = new Map<RequirementId, RequirementFinding>();
 
@@ -107,10 +110,15 @@ export function parseAiAnalysis(input: unknown): AiAnalysis | null {
 
     if (!isNonEmptyString(item.explanation)) return null;
 
+    if (item.evidence != null && typeof item.evidence !== 'string') return null;
+    const evidence = typeof item.evidence === 'string' ? item.evidence.replace(/\s+/g, ' ').trim() : '';
+    if (status === 'present' && !evidence) return null;
+    if (evidence && (evidence.length > 240 || !document.includes(evidence))) return null;
+
     byId.set(id, {
       id,
       status,
-      evidence: nullableString(item.evidence, 240),
+      evidence: evidence || null,
       explanation: item.explanation.trim(),
       actionNeeded: status === 'present' ? null : nullableString(item.actionNeeded, 300),
     });
@@ -121,19 +129,19 @@ export function parseAiAnalysis(input: unknown): AiAnalysis | null {
 
   return {
     requirements: REQUIREMENT_IDS.map((id) => byId.get(id)!),
-    readinessScore: Math.round(score),
+    readinessScore: readiness([...byId.values()]).score,
     summary: raw.summary.trim(),
     nextAction: raw.nextAction.trim(),
   };
 }
 
 /** Narrows an unknown fetch payload to the response union. */
-export function parseAnalyzeResponse(input: unknown): AnalyzeResponseBody | null {
+export function parseAnalyzeResponse(input: unknown, letterText: string): AnalyzeResponseBody | null {
   if (!input || typeof input !== 'object') return null;
   const raw = input as Record<string, unknown>;
 
   if (raw.ok === true) {
-    const analysis = parseAiAnalysis(raw.analysis);
+    const analysis = parseAiAnalysis(raw.analysis, letterText);
     if (!analysis) return null;
     return { ok: true, analysis, model: typeof raw.model === 'string' ? raw.model : 'unknown' };
   }

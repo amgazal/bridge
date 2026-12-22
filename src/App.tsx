@@ -18,12 +18,12 @@ import { LandingPage } from './features/landing/LandingPage';
 import { OfferCheckerPage } from './features/offer-checker/OfferCheckerPage';
 import { ProfilePage } from './features/onboarding/ProfilePage';
 import { PathwayPage } from './features/pathway/PathwayPage';
-import { profileProgress } from './workflows/cpt/progress';
+import { profileProgress, supportsPilot } from './workflows/cpt/progress';
 
 /** Sends the student back to onboarding if they deep-link past it. */
 function RequireProfile({ children }: { children: RouteProps['element'] }) {
   const { state } = useBridge();
-  if (!profileProgress(state).isComplete) {
+  if (!profileProgress(state).isComplete || !supportsPilot(state.profile)) {
     return <Navigate to="/profile" replace />;
   }
   return children;
@@ -52,7 +52,7 @@ export default function App() {
 
           {/* CPT journey — setup */}
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/internship" element={<InternshipPage />} />
+          <Route path="/internship" element={<RequireProfile><InternshipPage /></RequireProfile>} />
 
           {/* Active-journey screens */}
           <Route

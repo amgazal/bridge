@@ -23,17 +23,17 @@ function useNavItems() {
 }
 
 export function DemoBanner() {
-  const { state, resetAll } = useBridge();
+  const { state, exitDemo } = useBridge();
   if (!state.demoMode) return null;
 
   return (
-    <div className="demo-banner">
+    <div className="demo-banner" role="region" aria-label="Demo session">
       <div className="container demo-banner__inner">
         <p className="demo-banner__text">
-          <strong>Demo mode.</strong> Fictional student and employer. Bridge supports many
-          journeys — this one is the most complete.
+          <strong>Demo mode.</strong> Fictional student and employer. Demo changes disappear on exit
+          or reload.
         </p>
-        <button type="button" className="demo-banner__exit" onClick={resetAll}>
+        <button type="button" className="demo-banner__exit" onClick={exitDemo}>
           Exit demo
         </button>
       </div>
@@ -42,13 +42,19 @@ export function DemoBanner() {
 }
 
 export function Masthead({ showNav = true }: { showNav?: boolean }) {
-  const { state } = useBridge();
+  const { state, storageError } = useBridge();
   const { workflow, isActive } = useActiveWorkflow();
   const navItems = useNavItems();
   const category = getCategory(workflow.categoryId);
 
   return (
     <>
+      {storageError && (
+        <p className="container" role="alert">
+          Browser storage failed. Changes may be lost and older data may remain. Check site storage
+          permissions and retry saving or clearing your data.
+        </p>
+      )}
       <DemoBanner />
       <header className="masthead">
         <div className="container masthead__inner">
@@ -87,7 +93,7 @@ export function Masthead({ showNav = true }: { showNav?: boolean }) {
 }
 
 export function Footer() {
-  const { resetAll } = useBridge();
+  const { resetAll, state } = useBridge();
 
   return (
     <footer className="footer">
@@ -101,16 +107,21 @@ export function Footer() {
         </p>
         <div className="footer__meta">
           <p>Bridge — Phase 1.5 prototype</p>
-          <p>Your answers are stored only in this browser.</p>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              if (window.confirm('Clear all information you have entered into Bridge?')) resetAll();
-            }}
-          >
-            Clear my data
-          </Button>
+          <p>
+            Personal progress uses this browser’s storage. Bridge does not save your letter text.
+          </p>
+          {!state.demoMode && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (window.confirm('Clear all information you have entered into Bridge?'))
+                  resetAll();
+              }}
+            >
+              Clear my data
+            </Button>
+          )}
         </div>
       </div>
     </footer>
