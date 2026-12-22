@@ -49,16 +49,16 @@ Local, synthetic, Chrome 159, Node 24, Vite preview on loopback. Run the same co
 
 | Landing metric | Phase 6 | Phase 7 |
 | --- | ---: | ---: |
-| JavaScript loaded, gzip kB | 138.62 | 131.21 |
+| JavaScript loaded, gzip kB | 138.62 | 131.22 |
 | CSS loaded, gzip kB | 8.14 | 7.51 |
 | JavaScript requests | 1 | 4 |
-| All emitted JavaScript, gzip kB | 141.79 | 148.79 |
+| All emitted JavaScript, gzip kB | 141.79 | 148.80 |
 | Lighthouse estimated unused JavaScript | 78 KiB | 70 KiB |
 | Lighthouse performance / accessibility | 100 / 100 | 100 / 100 |
 | Simulated first / largest contentful paint | 0.8 / 0.8 s | 0.8 / 0.8 s |
 | Total blocking time / layout shift | 0 ms / 0 | 0 ms / 0 |
 
-The landing total sums the gzip sizes of all chunks requested by the landing document, including module preloads. Dashboard, worksheet and checker load on demand. The trade-off is more requests and higher aggregate bundle weight. Previously unvisited tools require connectivity for their first load. A failed download preserves the shell and advises reconnecting and checking save status before refresh. There is no offline asset cache. The landing trace only requested HTML, scripts, CSS and a small favicon. There was no large image or measured long-task bottleneck to justify image tooling, new dependencies or broad component memoization. React render counts were not profiled.
+The screenshot and timing runs preceded the authenticated comparison focus fix. Size totals include that fix. The landing total sums the gzip sizes of all chunks requested by the landing document, including module preloads. Dashboard, worksheet and checker load on demand. The trade-off is more requests and higher aggregate bundle weight. Previously unvisited tools require connectivity for their first load. A failed download preserves the shell and advises reconnecting and checking save status before refresh. There is no offline asset cache. The landing trace only requested HTML, scripts, CSS and a small favicon. There was no large image or measured long-task bottleneck to justify image tooling, new dependencies or broad component memoization. React render counts were not profiled.
 
 For navigation use five fresh 1440×900 Chrome contexts per revision with no artificial throttling. Read the landing paint entry, seed a synthetic personal copy of DEMO_STATE, then open the dashboard. Activate each main navigation link in order. Time from link activation until the previous heading has been replaced and one additional animation frame has elapsed. Medians in milliseconds follow.
 

@@ -92,7 +92,9 @@ export function SyncStatus() {
               </p>
               <details>
                 <summary>View all fields for {name.toLowerCase()}</summary>
-                <pre>{JSON.stringify(personalSnapshot(version), null, 2)}</pre>
+                <pre tabIndex={0} role="region" aria-label={name + ' fields'}>
+                  {JSON.stringify(personalSnapshot(version), null, 2)}
+                </pre>
               </details>
             </div>
           ))}

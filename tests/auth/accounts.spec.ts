@@ -322,7 +322,13 @@ test('tabs announce a concurrent update and support explicit draft recovery', as
   await expect(peer.getByRole('heading', { name: 'Compare progress' })).toBeFocused();
   await expect(peer.locator('.version-review')).toHaveCount(2);
   await peer.setViewportSize({ width: 320, height: 640 });
-  await peer.locator('.version-review summary').first().click();
+  await peer.locator('.version-review summary').first().focus();
+  await peer.keyboard.press('Enter');
+  await peer.keyboard.press('Tab');
+  const fields = peer.getByRole('region', { name: 'This tab fields' });
+  await expect(fields).toBeFocused();
+  await peer.keyboard.press('PageDown');
+  await expect.poll(() => fields.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await peer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(
     (
