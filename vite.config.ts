@@ -64,7 +64,7 @@ function devFunctionsPlugin(): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   // Load .env into process.env for the dev function only. Nothing here is
   // passed to `define`, so no secret can reach the client bundle.
   const env = loadEnv(mode, process.cwd(), '');
@@ -72,5 +72,13 @@ export default defineConfig(({ mode }) => {
     if (env[key] && process.env[key] === undefined) process.env[key] = env[key];
   }
 
-  return { plugins: [react(), devFunctionsPlugin()] };
+  const key = process.env.BRIDGE_LOCAL_PUBLIC_KEY;
+  return {
+    define: {
+      'import.meta.env.BRIDGE_LOCAL_PUBLIC_KEY': JSON.stringify(
+        command === 'serve' && key?.startsWith('sb_publishable_') ? key : '',
+      ),
+    },
+    plugins: [react(), devFunctionsPlugin()],
+  };
 });

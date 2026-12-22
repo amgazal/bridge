@@ -245,3 +245,23 @@
   justify-content: center;
   margin-bottom: var(--s-6);
 }
+
+.account-controls {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .masthead__inner:has(a[href="/account"]) {
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    height: auto;
+    padding-block: var(--s-2);
+  }
+  .masthead__inner:has(a[href="/account"]) .nav {
+    order: 3;
+    width: 100%;
+  }
+}

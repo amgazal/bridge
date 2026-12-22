@@ -29,7 +29,7 @@ function run<T>(
 
 /** One writer per session. Coalesce unsent edits and order deletion after any in-flight write. */
 export function progressSession(repository: ProgressRepository) {
-  let view: View = { state: createPersonalState(), loading: true, session: 0 };
+  let view: View = { state: createPersonalState(repository.owner), loading: true, session: 0 };
   const listeners = new Set<() => void>();
   let started = false;
   let personal: BridgeState | null = null;
@@ -85,7 +85,7 @@ export function progressSession(repository: ProgressRepository) {
     personal = null;
     revision = null;
     clearing = !external;
-    publish({ session: view.session + 1, state: createPersonalState(), loading: false });
+    publish({ session: view.session + 1, state: createPersonalState(repository.owner), loading: false });
     drain();
   }
 

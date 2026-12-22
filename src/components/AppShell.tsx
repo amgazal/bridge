@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { AccountContext } from '../auth/context';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useBridge } from '../hooks/useBridge';
@@ -42,6 +44,7 @@ export function DemoBanner() {
 }
 
 export function Masthead({ showNav = true }: { showNav?: boolean }) {
+  const account = useContext(AccountContext);
   const { state, persistenceError } = useBridge();
   const { workflow, isActive } = useActiveWorkflow();
   const navItems = useNavItems();
@@ -57,7 +60,9 @@ export function Masthead({ showNav = true }: { showNav?: boolean }) {
               ? 'This progress was saved by a newer version of Bridge. Use that version to continue.'
               : persistenceError === 'invalid'
                 ? 'Some progress could not be read or saved. Please review your answers.'
-                : 'Browser storage failed. Changes may be lost and older data may remain. Check site storage permissions and retry saving or clearing your data.'}
+                : account?.email
+                  ? 'Account operation failed. Changes or deletion may be unsaved. Reconnect and reload before continuing.'
+                  : 'Browser storage failed. Changes may be lost and older data may remain. Check site storage permissions and retry saving or clearing your data.'}
         </p>
       )}
       <DemoBanner />
@@ -76,6 +81,11 @@ export function Masthead({ showNav = true }: { showNav?: boolean }) {
           ) : null}
 
           <div className="masthead__actions">
+            {account && (
+              <Link className="nav__link" to="/account">
+                {account.email ? 'Account' : 'Sign in'}
+              </Link>
+            )}
             {showNav && isActive ? (
               <Link to="/journeys" className="journey-chip">
                 <span className="journey-chip__path">
@@ -98,6 +108,7 @@ export function Masthead({ showNav = true }: { showNav?: boolean }) {
 }
 
 export function Footer() {
+  const account = useContext(AccountContext);
   const { resetAll, state } = useBridge();
 
   return (
@@ -113,14 +124,23 @@ export function Footer() {
         <div className="footer__meta">
           <p>Bridge — Phase 1.5 prototype</p>
           <p>
-            Personal progress uses this browser’s storage. Bridge does not save your letter text.
+            {account?.email
+              ? 'Personal progress uses your account.'
+              : 'Personal progress uses this browser’s storage.'}{' '}
+            Bridge does not save your letter text.
           </p>
           {!state.demoMode && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => {
-                if (window.confirm('Clear all information you have entered into Bridge?'))
+                if (
+                  window.confirm(
+                    account?.email
+                      ? 'Clear your account progress? Your account and browser guest data will remain.'
+                      : 'Clear guest progress from this browser?',
+                  )
+                )
                   resetAll();
               }}
             >

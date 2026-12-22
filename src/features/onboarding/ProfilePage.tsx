@@ -122,7 +122,7 @@ export function ProfilePage() {
               <LockIcon size={15} className="privacy-note__icon" />
               <span>
                 Bridge never asks for your passport number, SSN, SEVIS ID, or any other sensitive
-                identifier. Profile fields stay in this browser.
+                identifier. Guest profiles stay in this browser. Signed-in profiles use your account.
               </span>
             </p>
           </div>

@@ -150,7 +150,7 @@ export function OfferCheckerPage() {
             <p className="small muted" id="processing">
               Check locally to keep the letter on this device. Send to Claude shares the full letter
               with Bridge’s server and Anthropic for analysis. Remove sensitive details first.
-              Personal checks save statuses in this browser without letter text or excerpts. Samples
+              Personal checks save statuses with your progress without letter text or excerpts. Samples
               and demo changes are temporary.
             </p>
             <div className="paste-panel__actions">

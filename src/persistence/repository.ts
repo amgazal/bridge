@@ -12,6 +12,7 @@ export interface LoadedState {
 }
 
 export interface ProgressRepository {
+  readonly owner?: string;
   load(): Operation<LoadedState>;
   save(data: PersonalSnapshot, expectedRevision: string | null): Operation<string>;
   clear(): Operation<void>;
@@ -54,6 +55,17 @@ function sameFields(a: unknown, b: unknown): boolean {
         Object.hasOwn(b, key) && sameFields(value, (b as Record<string, unknown>)[key]),
     )
   );
+}
+
+export function validatedSnapshot(data: PersonalSnapshot) {
+  try {
+    const decoded = hydrate(data);
+    if (!decoded) return null;
+    const checked = personalSnapshot(decoded);
+    return sameFields(checked, data) ? checked : null;
+  } catch {
+    return null;
+  }
 }
 
 function localRepository(records: Records): ProgressRepository {
@@ -102,16 +114,9 @@ function localRepository(records: Records): ProgressRepository {
       }
     },
     save(data, expected) {
-      // Runtime callers must also satisfy the projection, including ownership and privacy.
-      try {
-        const decoded = hydrate(data);
-        if (!decoded) return { ok: false, error: 'invalid' };
-        const checked = personalSnapshot(decoded);
-        if (!sameFields(checked, data)) return { ok: false, error: 'invalid' };
-        data = checked;
-      } catch {
-        return { ok: false, error: 'invalid' };
-      }
+      const checked = validatedSnapshot(data);
+      if (!checked) return { ok: false, error: 'invalid' };
+      data = checked;
       try {
         const raw = records.getItem(current);
         if (raw !== null) {

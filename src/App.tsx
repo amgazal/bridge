@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import {
   Navigate,
   Route,
@@ -37,60 +37,79 @@ function ScrollToTop() {
   return null;
 }
 
+const Provider = import.meta.env.BRIDGE_LOCAL_PUBLIC_KEY
+  ? lazy(() => import('./auth/Accounts'))
+  : BridgeProvider;
+const AccountPage = lazy(() =>
+  import('./auth/AccountPage').then((m) => ({ default: m.AccountPage })),
+);
+
 export default function App() {
   return (
-    <BridgeProvider>
-      <Router>
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
+    <Suspense fallback={<p role="status">Loading Bridge…</p>}>
+      <Provider>
+        <Router>
+          <ScrollToTop />
+          <Routes>
+            {import.meta.env.BRIDGE_LOCAL_PUBLIC_KEY && (
+              <Route path="/account" element={<AccountPage />} />
+            )}
+            <Route path="/" element={<LandingPage />} />
 
-          {/* Journey catalog and preview journeys */}
-          <Route path="/journeys" element={<JourneysPage />} />
-          <Route path="/journeys/:workflowId" element={<WorkflowPreviewPage />} />
-          <Route path="/start" element={<Navigate to="/journeys" replace />} />
+            {/* Journey catalog and preview journeys */}
+            <Route path="/journeys" element={<JourneysPage />} />
+            <Route path="/journeys/:workflowId" element={<WorkflowPreviewPage />} />
+            <Route path="/start" element={<Navigate to="/journeys" replace />} />
 
-          {/* CPT journey — setup */}
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/internship" element={<RequireProfile><InternshipPage /></RequireProfile>} />
+            {/* CPT journey — setup */}
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route
+              path="/internship"
+              element={
+                <RequireProfile>
+                  <InternshipPage />
+                </RequireProfile>
+              }
+            />
 
-          {/* Active-journey screens */}
-          <Route
-            path="/pathway"
-            element={
-              <RequireProfile>
-                <PathwayPage />
-              </RequireProfile>
-            }
-          />
-          <Route
-            path="/offer-letter"
-            element={
-              <RequireProfile>
-                <OfferCheckerPage />
-              </RequireProfile>
-            }
-          />
-          <Route
-            path="/cpt-prep"
-            element={
-              <RequireProfile>
-                <CptPrepPage />
-              </RequireProfile>
-            }
-          />
-          <Route
-            path="/dashboard"
-            element={
-              <RequireProfile>
-                <DashboardPage />
-              </RequireProfile>
-            }
-          />
+            {/* Active-journey screens */}
+            <Route
+              path="/pathway"
+              element={
+                <RequireProfile>
+                  <PathwayPage />
+                </RequireProfile>
+              }
+            />
+            <Route
+              path="/offer-letter"
+              element={
+                <RequireProfile>
+                  <OfferCheckerPage />
+                </RequireProfile>
+              }
+            />
+            <Route
+              path="/cpt-prep"
+              element={
+                <RequireProfile>
+                  <CptPrepPage />
+                </RequireProfile>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <RequireProfile>
+                  <DashboardPage />
+                </RequireProfile>
+              }
+            />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Router>
-    </BridgeProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Router>
+      </Provider>
+    </Suspense>
   );
 }
