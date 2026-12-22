@@ -1,9 +1,9 @@
+import {independentInstances} from '../contract';
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { browserRepository, memoryRepository, type Result } from '../../src/persistence/repository';
 import { personalSnapshot } from '../../src/persistence/codec';
-import { createPersonalState, createCptInstance } from '../../src/state/initialState';
-import { selectInstance } from '../../src/domain/workflow';
+import { createPersonalState } from '../../src/state/initialState';
 import { DEMO_STATE } from '../../src/data/demoScenario';
 import { REQUIREMENT_IDS } from '../../src/types/aiAnalysis';
 
@@ -46,21 +46,7 @@ describe.each(['browser', 'memory'])('%s repository', (kind) => {
   }
   it('preserves independent instances, identities and answers in arbitrary edit order', async () => {
     const { repo } = fixture();
-    const first = value(await repo.load());
-    expect(first.revision).toBeNull();
-    const state = first.state;
-    state.cpt.worksheet = { supervisor: 'First', 'academic-connection': 'Example' };
-    state.cpt.flaggedForAdviser = ['supervisor', 'work-address'];
-    const next = selectInstance(state, createCptInstance(state.profileId));
-    next.cpt.worksheet.supervisor = 'Second';
-    const token = value(await repo.save(personalSnapshot(next), null));
-    const restored = value(await repo.load());
-    expect(restored.revision).toBe(token);
-    expect(restored.state.cpt.instanceId).toBe(next.cpt.instanceId);
-    expect(restored.state.cpt.worksheet.supervisor).toBe('Second');
-    expect(restored.state.otherInstances[0].worksheet).toEqual(state.cpt.worksheet);
-    expect(restored.state.otherInstances[0].instanceId).toBe(state.cpt.instanceId);
-    expect(restored.state.profileId).toBe(state.profileId);
+    await independentInstances(repo);
   });
   it('migrates v4 sanitized results once and drops raw content', async () => {
     const { repo, read } = fixture(JSON.stringify(v4));
