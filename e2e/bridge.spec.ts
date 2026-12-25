@@ -64,7 +64,7 @@ test('a student can go from an empty form to an approved request', async ({ page
   await page.getByRole('button', { name: 'See my pathway' }).click();
 
   await page.getByRole('link', { name: 'Check offer letter' }).first().click();
-  await page.getByLabel('Your offer letter').fill(
+  await page.getByRole('textbox', { name: 'Your offer letter' }).fill(
     `Contoso Labs LLC\nhr@contoso.test\nYou will intern from June 10, ${year} to August 12, ${year}.`,
   );
   await page.getByRole('button', { name: 'Check my letter' }).click();
@@ -96,7 +96,7 @@ test('the letter only leaves the browser when the student allows it, without ID 
   await startDemo(page);
   await page.goto('/offer-letter');
   const letter = 'Contoso Labs LLC. SSN 123-45-6789. You will work 40 hours per week from June 7, 2027.';
-  await page.getByLabel('Your offer letter').fill(letter);
+  await page.getByRole('textbox', { name: 'Your offer letter' }).fill(letter);
 
   await page.getByLabel('Let Claude read it').uncheck();
   await page.getByRole('button', { name: 'Check my letter' }).click();
@@ -109,7 +109,7 @@ test('the letter only leaves the browser when the student allows it, without ID 
   expect(sent).toHaveLength(1);
   expect(sent[0]).not.toContain('123-45-6789');
 
-  await page.getByLabel('Your offer letter').fill(`${letter} More.`);
+  await page.getByRole('textbox', { name: 'Your offer letter' }).fill(`${letter} More.`);
   await expect(page.getByText(/changed the letter since this check/)).toBeVisible();
 });
 
