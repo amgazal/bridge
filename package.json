@@ -15,15 +15,15 @@
     "test:e2e": "playwright test",
     "db:start": "node scripts/start-local.mjs",
     "db:stop": "supabase stop",
-    "db:reset": "supabase db reset --network-id bridge_phase3_loopback --local --no-seed",
+    "db:reset": "node scripts/local.mjs reset",
     "dev:local": "node scripts/local.mjs dev",
     "test:db": "node scripts/local.mjs db",
     "test:auth": "node scripts/local.mjs auth",
     "test:sql": "docker exec -i supabase_db_bridge-phase3 psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/local/invariants.sql"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.120.0",
     "@amgazal/relay-sdk": "file:vendor/relay-sdk",
+    "@anthropic-ai/sdk": "^0.120.0",
     "@supabase/supabase-js": "^2.121.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

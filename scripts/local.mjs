@@ -1,5 +1,21 @@
 import { spawnSync } from 'node:child_process';
 
+import { requireLocalEngine, checkBindings } from './isolation.mjs';
+requireLocalEngine();
+checkBindings();
+if (process.argv[2] === 'reset') {
+  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted')
+    throw Error('Reset restricted to disposable hosted CI.');
+  const reset = spawnSync(
+    'supabase',
+    ['db', 'reset', '--network-id', 'bridge_phase3_loopback', '--local', '--no-seed'],
+    { stdio: 'ignore' },
+  );
+  if (reset.status !== 0) throw Error('Migration replay failed.');
+  checkBindings();
+  process.exit(0);
+}
+
 const status = spawnSync('supabase', ['status', '-o', 'json'], { encoding: 'utf8' });
 if (status.status !== 0) throw Error('Start the local Bridge database first.');
 const { API_URL, PUBLISHABLE_KEY, SERVICE_ROLE_KEY } = JSON.parse(status.stdout);

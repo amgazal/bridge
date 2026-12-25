@@ -55,8 +55,14 @@ jobs:
         run: npm run test:db
         env:
           BRIDGE_RELAY_CI: '1'
+      - name: Real Relay worker retry and restart without external webhooks
+        run: |
+          docker compose -p bridge-relay-ci -f .relay-ci/compose.yaml build worker
+          node scripts/worker-check.mjs
       - if: always() && hashFiles('.relay-ci/compose.yaml') != ''
         run: docker compose -p bridge-relay-ci -f .relay-ci/compose.yaml down --volumes
       - run: npm run test:auth
+      - name: Restore synthetic Bridge backup in a fresh database
+        run: bash scripts/recovery.sh
       - if: always()
         run: npm run db:stop
