@@ -1,4 +1,5 @@
 import type { BridgeState } from '../types';
+import { demoDates } from './demoOfferLetter';
 import { EMPTY_CPT, EMPTY_OFFER_LETTER, STATE_VERSION } from '../state/initialState';
 
 /**
@@ -6,7 +7,9 @@ import { EMPTY_CPT, EMPTY_OFFER_LETTER, STATE_VERSION } from '../state/initialSt
  * Used by "Try the demo" so a presenter can reach the interesting screens
  * without typing for two minutes.
  */
-export const DEMO_STATE: BridgeState = {
+export function buildDemoState(): BridgeState {
+  const dates = demoDates();
+  return {
   version: STATE_VERSION,
   activeWorkflow: 'cpt',
   demoMode: true,
@@ -17,7 +20,7 @@ export const DEMO_STATE: BridgeState = {
     major: 'Information Science',
     academicYear: 'junior',
     fullTimeSemestersCompleted: '4',
-    expectedGraduation: '2028-05-20',
+    expectedGraduation: dates.graduation,
   },
   cpt: {
     ...EMPTY_CPT,
@@ -28,18 +31,14 @@ export const DEMO_STATE: BridgeState = {
       addressCity: 'Boston',
       addressState: 'MA',
       addressZip: '02210',
-      startDate: '2027-06-07',
-      endDate: '2027-08-13',
+      startDate: dates.start,
+      endDate: dates.end,
       hoursPerWeek: '40',
       roleDescription:
         'Build and maintain reporting pipelines for the Insights team, write SQL against the customer data warehouse, and analyze product usage trends.',
       offerLetterReceived: 'yes',
     },
     offerLetter: EMPTY_OFFER_LETTER,
-    worksheet: {},
-    reviewedRequirements: false,
-    flaggedForAdviser: [],
   },
-};
-
-export const DEMO_STUDENT_NAME = 'Amara Okonkwo';
+  };
+}

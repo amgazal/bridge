@@ -1,13 +1,10 @@
 import { useMemo } from 'react';
 import { AppShell, PageHeader, WorkflowBreadcrumb } from '../../components/AppShell';
 import { Badge, type BadgeTone } from '../../components/Badge';
-import { LinkButton } from '../../components/Button';
 import { Card, CardHeader } from '../../components/Card';
 import { AlertIcon, CalendarIcon, CheckIcon, PersonIcon } from '../../components/Icon';
-import { Meter } from '../../components/Meter';
 import { NextActionCard } from '../../components/NextAction';
 import { TrustBadge } from '../../components/TrustBadge';
-import { TrustNote } from '../../components/TrustNote';
 import { BAND_LABEL } from '../../data/readiness';
 import { useActiveWorkflow } from '../../hooks/useActiveWorkflow';
 import { useBridge } from '../../hooks/useBridge';
@@ -54,63 +51,25 @@ export function DashboardPage() {
       <div className="container">
         <PageHeader
           breadcrumb={<WorkflowBreadcrumb />}
-          eyebrow="Dashboard"
           title={
-            state.profile.major
-              ? `${state.profile.major} · ${state.cpt.internship.employer || workflow.navTitle}`
+            state.cpt.internship.employer
+              ? `Your internship at ${state.cpt.internship.employer}`
               : workflow.title
           }
-          intro="Everything Bridge knows about your situation, and the one thing to do next."
+          intro="Where you are, what needs attention, and your next step."
           aside={
-            progress ? <Badge tone="neutral">{progress.label}</Badge> : <Badge tone="brand">Preview</Badge>
+            progress ? <Badge tone="neutral">{progress.label}</Badge> : <Badge tone="brand">Guide</Badge>
           }
         />
 
         <div className="stack-5">
-          {/* 1 — Your next action */}
+          {/* Next step */}
           {nextAction ? <NextActionCard action={nextAction} workflow={workflow} /> : null}
 
-          {/* 2 — Current journey + 3 — Progress */}
-          <Card>
-            <div className="journey-summary">
-              <div className="journey-summary__text">
-                <p className="eyebrow">Current journey</p>
-                <h2 className="journey-summary__title">{workflow.title}</h2>
-                <p className="small muted measure">{workflow.description}</p>
-              </div>
-              <div className="journey-summary__progress">
-                {progress ? (
-                  <>
-                    <div className="row row--between" style={{ marginBottom: 'var(--s-2)' }}>
-                      <span className="small muted">Stages you control</span>
-                      <span className="small" style={{ fontWeight: 600 }}>
-                        {progress.completed} / {progress.total}
-                      </span>
-                    </div>
-                    <Meter
-                      value={progress.completed}
-                      max={progress.total}
-                      tone={progress.completed === progress.total ? 'ok' : 'brand'}
-                      label="Journey progress"
-                    />
-                  </>
-                ) : null}
-                <LinkButton
-                  to="/journeys"
-                  variant="ghost"
-                  size="sm"
-                  className="journey-summary__change"
-                >
-                  Change journey
-                </LinkButton>
-              </div>
-            </div>
-          </Card>
-
-          {/* 4 — Blocking issues */}
+          {/* Problems */}
           <Card>
             <CardHeader
-              title="Blocking issues"
+              title="Needs your attention"
               action={
                 blockers.length ? (
                   <Badge tone="warn" dot>
@@ -125,7 +84,7 @@ export function DashboardPage() {
             />
             {blockers.length === 0 ? (
               <p className="small muted">
-                Nothing is blocking you right now. Follow your next action above.
+                Nothing right now. Carry on with your next step above.
               </p>
             ) : (
               <div className="confirm-list">
@@ -150,7 +109,7 @@ export function DashboardPage() {
                 title="Student profile"
                 subtitle={
                   profile.isComplete
-                    ? `${state.profile.university} · ${state.profile.immigrationStatus}`
+                    ? `${state.profile.university}, ${state.profile.immigrationStatus}`
                     : 'Some details are still missing.'
                 }
                 badge={
@@ -171,7 +130,7 @@ export function DashboardPage() {
                 title="Internship information"
                 subtitle={
                   internship.isComplete
-                    ? `${state.cpt.internship.role} · ${state.cpt.internship.hoursPerWeek} hrs/week`
+                    ? `${state.cpt.internship.role}, ${state.cpt.internship.hoursPerWeek} hours a week`
                     : internship.missingLabels.slice(0, 2).join(', ') || 'Not started.'
                 }
                 badge={
@@ -192,7 +151,7 @@ export function DashboardPage() {
                 title="Offer letter readiness"
                 subtitle={
                   analysis
-                    ? `${BAND_LABEL[analysis.band]} — ${analysis.presentCount} of ${analysis.checks.length} items found.`
+                    ? `${BAND_LABEL[analysis.band]}. ${analysis.presentCount} of ${analysis.checks.length} items found.`
                     : 'You have not checked your offer letter yet.'
                 }
                 badge={
@@ -253,20 +212,18 @@ export function DashboardPage() {
 
           <div className="dashboard">
             <div className="stack-4">
-              {/* 5 — What Bridge checked */}
+              {/* What Bridge checked */}
               <Card>
                 <CardHeader
                   title="What Bridge checked"
                   action={<TrustBadge level="bridge-checked" />}
                 />
                 <p className="small muted measure" style={{ marginBottom: 'var(--s-4)' }}>
-                  Things Bridge could inspect, organize, or compare against a known requirement.
-                  None of this is an official determination.
+                  Nothing here is an official decision.
                 </p>
                 {checked.length === 0 ? (
                   <p className="small muted">
-                    Nothing checked yet. Run the offer letter checker to give Bridge something to
-                    work with.
+                    Nothing yet. Check your offer letter to start.
                   </p>
                 ) : (
                   <div className="confirm-list">
@@ -285,15 +242,15 @@ export function DashboardPage() {
                 )}
               </Card>
 
-              {/* 6 — What an authority must confirm */}
+              {/* What someone else confirms */}
               <Card>
                 <CardHeader
-                  title="What an authority must confirm"
+                  title="What Cornell confirms"
                   action={<Badge tone="warn">{authorityItems.length} items</Badge>}
                 />
                 <p className="small muted measure" style={{ marginBottom: 'var(--s-4)' }}>
-                  Bridge cannot answer these. Bring them to your academic adviser or Cornell’s
-                  international student services office — asking them together saves a round trip.
+                  Bridge can’t answer these. Ask your adviser or International Services about all of
+                  them at once.
                 </p>
                 <div className="confirm-list">
                   {authorityItems.map((item) => {
@@ -320,7 +277,7 @@ export function DashboardPage() {
             <div className="stack-4">
               <Card>
                 <CardHeader
-                  title="Dates you supplied"
+                  title="Your dates"
                   action={<TrustBadge level="student-provided" />}
                 />
                 {dates.length === 0 ? (
@@ -359,8 +316,7 @@ export function DashboardPage() {
                   </div>
                 )}
                 <p className="micro muted" style={{ marginTop: 'var(--s-4)' }}>
-                  These are the dates you entered. Cornell authorizes the dates on your updated
-                  I-20, which may differ.
+                  The dates on your CPT I-20 are the ones that count, and they may differ.
                 </p>
               </Card>
 
@@ -395,7 +351,6 @@ export function DashboardPage() {
                 </div>
               </Card>
 
-              <TrustNote />
             </div>
           </div>
         </div>

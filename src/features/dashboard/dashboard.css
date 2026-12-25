@@ -18,7 +18,6 @@
 .status-card__title {
   font-size: var(--t-body);
   font-weight: 600;
-  letter-spacing: -0.008em;
   margin-bottom: 2px;
 }
 
@@ -36,7 +35,7 @@
   gap: var(--s-3);
   margin-top: var(--s-3);
   font-size: var(--t-micro);
-  color: var(--c-ink-faint);
+  color: var(--c-ink-muted);
 }
 
 /* Full-width tile row: 4 across on desktop, folding down as space runs out. */
@@ -93,40 +92,8 @@
 
 .confirm-item__authority {
   font-size: var(--t-micro);
-  color: var(--c-ink-faint);
+  color: var(--c-ink-muted);
   margin-top: 2px;
-}
-
-/* ----------------------------- Journey summary ---------------------------- */
-
-.journey-summary {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s-6);
-  flex-wrap: wrap;
-}
-
-.journey-summary__text {
-  flex: 1;
-  min-width: 260px;
-}
-
-.journey-summary__title {
-  font-size: var(--t-h3);
-  font-weight: 600;
-  margin-bottom: var(--s-1);
-}
-
-.journey-summary__progress {
-  flex: none;
-  width: 260px;
-  max-width: 100%;
-}
-
-.journey-summary__change {
-  margin-top: var(--s-3);
-  padding-left: 0;
 }
 
 .confirm-item__label {
@@ -172,6 +139,6 @@
 .date-row__relative {
   display: block;
   font-weight: 400;
-  color: var(--c-ink-faint);
+  color: var(--c-ink-muted);
   font-size: var(--t-micro);
 }

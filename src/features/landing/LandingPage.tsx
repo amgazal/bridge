@@ -1,68 +1,70 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Footer, Masthead } from '../../components/AppShell';
 import { Button, LinkButton } from '../../components/Button';
-import { LockIcon } from '../../components/Icon';
-import { TrustNote } from '../../components/TrustNote';
+import { RulesChecked } from '../../components/RulesNotice';
+import { buildDemoLetter, demoDates } from '../../data/demoOfferLetter';
+import { buildDemoState } from '../../data/demoScenario';
 import { useBridge } from '../../hooks/useBridge';
+import { formatDateLong } from '../../utils/format';
+import { analyzeOfferLetter } from '../../utils/offerLetterAnalyzer';
+import { WORKFLOWS } from '../../workflows/registry';
+import { cptEngine } from '../../workflows/cpt/engine';
+import { applyByDate } from '../../workflows/cpt/timing';
 import './landing.css';
 
-const PHASES = [
+const STEPS = [
   {
-    index: 'Understand',
-    title: 'See the whole process first',
-    body: 'One clear map of what happens, who decides what, and where you are in it — before you fill in anything.',
+    title: 'See the whole process',
+    body: 'Every step in order, and who decides each one, before you fill anything in.',
   },
   {
-    index: 'Prepare',
-    title: 'Get your information ready',
-    body: 'Bridge asks for what the process needs in plain language, explains every unfamiliar term, and checks your documents.',
+    title: 'Get ready',
+    body: 'Check your offer letter, work out your dates, and prepare your answers with plain explanations.',
   },
   {
-    index: 'Complete',
-    title: 'Know your exact next action',
-    body: 'Always one next step, never a list of twelve. When the decision belongs to someone else, Bridge says so.',
+    title: 'Know what’s next',
+    body: 'One next step at a time, with the date it’s due.',
   },
 ];
 
-/** Deliberately spans work, money, travel and campus life — not just paperwork. */
-const EXAMPLES = [
-  'Starting an on-campus job',
-  'Accepting an internship',
-  'Preparing for OPT',
-  'Traveling internationally',
-  'Filing U.S. taxes for the first time',
-  'Navigating an unfamiliar university process',
-];
+/** The real engine, run on the demo student, so the picture is the product. */
+function useExample() {
+  return useMemo(() => {
+    const state = buildDemoState();
+    const letter = buildDemoLetter(demoDates());
+    state.cpt.offerLetter.analysis = analyzeOfferLetter(letter, state.cpt.internship, false);
+    return { action: cptEngine.getNextAction(state), applyBy: applyByDate(state) };
+  }, []);
+}
 
 export function LandingPage() {
   const { startDemo } = useBridge();
   const navigate = useNavigate();
+  const { action, applyBy } = useExample();
+
+  useEffect(() => {
+    document.title = 'Bridge | Internship and work steps for international students';
+  }, []);
 
   return (
     <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <Masthead showNav={false} />
 
-      <main className="page" style={{ paddingTop: 0, paddingBottom: 0 }}>
-        <section className="hero">
-          <div className="container">
-            <p className="hero__eyebrow">
-              <LockIcon size={12} />
-              An action navigator for international students
-            </p>
-
-            <h1 className="hero__title">
-              From “What am I supposed to do?” to <em>“Done.”</em>
-            </h1>
-
+      <main className="landing" id="main" tabIndex={-1}>
+        <section className="container hero">
+          <div>
+            <h1 className="hero__title">From “What am I supposed to do?” to “Done.”</h1>
             <p className="hero__body">
-              International students are handed processes nobody explains — spread across offices,
-              websites, and PDFs written for someone else. Bridge turns them into clear personalized
-              journeys: understand what the process is, prepare what you need, complete the steps you
-              control, and always know what comes next.
+              Bridge walks international students through the steps for working in the U.S. It shows
+              you what to prepare, who decides, and what to do next. It’s written for F-1 students at
+              Cornell.
             </p>
-
             <div className="hero__actions">
-              <LinkButton to="/journeys" size="lg" withArrow>
+              <LinkButton to="/journeys" size="lg">
                 Get started
               </LinkButton>
               <Button
@@ -70,56 +72,60 @@ export function LandingPage() {
                 size="lg"
                 onClick={() => {
                   startDemo();
-                  navigate('/journeys');
+                  navigate('/dashboard');
                 }}
               >
                 Try the demo
               </Button>
             </div>
-
-            <ul className="hero__examples" aria-label="Examples of what Bridge covers">
-              {EXAMPLES.map((example) => (
-                <li key={example}>{example}</li>
-              ))}
-            </ul>
+            <p className="small muted">
+              No account. Your answers stay in your browser.{' '}
+              <Link to="/privacy">How your information is handled</Link>
+            </p>
           </div>
+
+          <figure className="example">
+            <figcaption className="small muted">What a student sees after checking a letter</figcaption>
+            <p className="example__title">{action.title}</p>
+            <p>{action.why}</p>
+            {applyBy ? (
+              <p className="example__date">
+                <span className="muted">Send the request to Cornell by</span>
+                <strong>{formatDateLong(applyBy)}</strong>
+              </p>
+            ) : null}
+          </figure>
         </section>
 
-        <section className="phases" aria-label="How Bridge works">
-          <div className="container phases__inner">
-            {PHASES.map((phase, index) => (
-              <article className="phase" key={phase.index}>
-                <p className="phase__index">
-                  {String(index + 1).padStart(2, '0')} · {phase.index}
-                </p>
-                <h2 className="phase__title">{phase.title}</h2>
-                <p className="phase__body">{phase.body}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="closing">
+        <section className="band" aria-labelledby="how-title">
           <div className="container">
-            <div className="closing__card">
-              <div>
-                <p className="eyebrow">Pilot journey · available now</p>
-                <h2>Internship offer → CPT</h2>
-                <p className="muted small measure" style={{ marginTop: 'var(--s-2)' }}>
-                  Bridge is designed for international students across universities. The first
-                  journey built end to end is piloted with F-1 students at Cornell: understand
-                  Curricular Practical Training, check your offer letter, and prepare every answer
-                  before you open the official request. More journeys and schools are on the way.
-                </p>
-              </div>
-              <LinkButton to="/journeys" size="lg" withArrow>
-                Choose your journey
-              </LinkButton>
-            </div>
-            <div style={{ marginTop: 'var(--s-5)' }}>
-              <TrustNote />
-            </div>
+            <h2 id="how-title">How it works</h2>
+            <ol className="how">
+              {STEPS.map((step) => (
+                <li key={step.title}>
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                </li>
+              ))}
+            </ol>
           </div>
+        </section>
+
+        <section className="container covers" aria-labelledby="covers-title">
+          <h2 id="covers-title">What it covers</h2>
+          <ul>
+            {WORKFLOWS.map((workflow) => (
+              <li key={workflow.id}>
+                <h3>
+                  <Link to={workflow.status === 'guide' ? workflow.entryRoute : '/journeys'}>
+                    {workflow.title}
+                  </Link>
+                </h3>
+                <p>{workflow.description}</p>
+              </li>
+            ))}
+          </ul>
+          <RulesChecked />
         </section>
       </main>
 

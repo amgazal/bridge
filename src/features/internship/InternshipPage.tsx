@@ -39,7 +39,6 @@ export function InternshipPage() {
         </div>
 
         <PageHeader
-          eyebrow="Step 3 of 3"
           title="About the internship"
           intro="Copy these from your offer letter where you can. Bridge checks them against the letter in the next step."
         />
@@ -82,7 +81,7 @@ export function InternshipPage() {
             <p className="form-card__section-title">Employer U.S. address</p>
             <p className="form-card__section-note">
               The physical site where you will work. If the internship is remote, ask your employer
-              which address they want listed — then confirm it with Cornell.
+              which address they want listed, then confirm it with Cornell.
             </p>
             <FormGrid>
               <FormRow>
@@ -108,7 +107,7 @@ export function InternshipPage() {
                     value={values.addressState}
                     onChange={(value) => setField('addressState', value)}
                     options={US_STATES.map((code) => ({ value: code, label: code }))}
-                    placeholder="—"
+                    placeholder="State"
                     error={errors.addressState}
                   />
                   <TextField
@@ -178,8 +177,8 @@ export function InternshipPage() {
                     setField('offerLetterReceived', value as InternshipInfo['offerLetterReceived'])
                   }
                   options={[
-                    { value: 'yes', label: 'Yes — I have it in writing' },
-                    { value: 'no', label: 'Not yet — the offer was verbal or informal' },
+                    { value: 'yes', label: 'Yes, I have it in writing' },
+                    { value: 'no', label: 'Not yet, the offer was verbal or informal' },
                   ]}
                   error={errors.offerLetterReceived}
                 />
@@ -190,7 +189,7 @@ export function InternshipPage() {
               <p className="privacy-note" style={{ color: 'var(--c-ink-soft)' }}>
                 <InfoIcon size={15} className="privacy-note__icon" />
                 <span>
-                  That is fine — it just becomes your first action. A written, dated letter with your
+                  That’s fine. It becomes your first step. A written, dated letter with your
                   role, hours, duties, and work address is what everything else is built from, so
                   Bridge will put it at the top of your pathway.
                 </span>

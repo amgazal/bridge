@@ -38,7 +38,16 @@ export function useFormState<T extends object>(
       const nextErrors = validate(values);
       setErrors(nextErrors);
       setShowErrors(true);
-      if (Object.keys(nextErrors).length === 0) onValid(values);
+      if (Object.keys(nextErrors).length === 0) {
+        onValid(values);
+        return;
+      }
+      // Take the student to the first problem, which may be off screen.
+      requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLElement>('.field--invalid input, .field--invalid select, .field--invalid textarea')
+          ?.focus();
+      });
     },
     [validate, values],
   );

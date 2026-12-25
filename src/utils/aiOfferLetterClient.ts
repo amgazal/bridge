@@ -1,3 +1,4 @@
+import { redactIdentifiers } from './redact';
 import {
   MAX_LETTER_CHARS,
   parseAnalyzeResponse,
@@ -28,6 +29,7 @@ export class AiAnalysisError extends Error {
 export const FALLBACK_REASON: Record<AnalysisFailureCode, string> = {
   'not-configured': 'AI analysis is not configured on this deployment.',
   'invalid-input': 'The letter could not be sent for AI analysis.',
+  forbidden: 'The letter could not be sent for AI analysis.',
   'too-long': `The letter is longer than the ${MAX_LETTER_CHARS.toLocaleString()} character limit for AI analysis.`,
   'rate-limited': 'The AI service is busy right now.',
   'upstream-error': 'The AI service could not be reached.',
@@ -37,7 +39,7 @@ export const FALLBACK_REASON: Record<AnalysisFailureCode, string> = {
 };
 
 /**
- * Posts only the letter text to the server function.
+ * Posts only the letter text to the server function, with ID numbers removed.
  *
  * Every failure path — unreachable, non-JSON, malformed, timed out — surfaces
  * as an `AiAnalysisError` so the caller can fall back deterministically.
@@ -45,7 +47,7 @@ export const FALLBACK_REASON: Record<AnalysisFailureCode, string> = {
 export async function requestAiAnalysis(letterText: string): Promise<AiAnalysis> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
-  const body: AnalyzeRequestBody = { letterText };
+  const body: AnalyzeRequestBody = { letterText: redactIdentifiers(letterText) };
 
   let response: Response;
   try {
@@ -62,6 +64,11 @@ export async function requestAiAnalysis(letterText: string): Promise<AiAnalysis>
     throw new AiAnalysisError('unreachable', FALLBACK_REASON.unreachable);
   } finally {
     clearTimeout(timer);
+  }
+
+  // Netlify answers a rate-limited request itself, with a page and not JSON.
+  if (response.status === 429) {
+    throw new AiAnalysisError('rate-limited', FALLBACK_REASON['rate-limited']);
   }
 
   // A dev server without functions returns the SPA shell, not JSON.

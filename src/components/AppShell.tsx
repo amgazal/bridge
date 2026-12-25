@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useBridge } from '../hooks/useBridge';
 import { useActiveWorkflow } from '../hooks/useActiveWorkflow';
-import { getCategory } from '../workflows/registry';
+import type { WorkflowDefinition } from '../workflows/types';
 import { BrandLink } from './BrandMark';
-import { Button } from './Button';
 import { TRUST_STATEMENT } from './TrustNote';
 
 /** Journey-aware navigation: shared destinations plus the journey's own tools. */
@@ -19,22 +18,23 @@ function useNavItems() {
     { to: '/pathway', label: 'Pathway' },
     ...workflow.tools.map((tool) => ({ to: tool.to, label: tool.navLabel })),
     { to: '/dashboard', label: 'Dashboard' },
+    { to: '/summary', label: 'Summary' },
   ];
 }
 
 export function DemoBanner() {
-  const { state, resetAll } = useBridge();
+  const { state, exitDemo } = useBridge();
   if (!state.demoMode) return null;
 
   return (
     <div className="demo-banner">
       <div className="container demo-banner__inner">
         <p className="demo-banner__text">
-          <strong>Demo mode.</strong> Fictional student and employer. Bridge supports many
-          journeys — this one is the most complete.
+          <strong>You’re in the demo.</strong> The student and employer are made up. Your own
+          answers are set aside until you leave.
         </p>
-        <button type="button" className="demo-banner__exit" onClick={resetAll}>
-          Exit demo
+        <button type="button" className="demo-banner__exit" onClick={exitDemo}>
+          Leave demo
         </button>
       </div>
     </div>
@@ -42,19 +42,22 @@ export function DemoBanner() {
 }
 
 export function Masthead({ showNav = true }: { showNav?: boolean }) {
-  const { state } = useBridge();
-  const { workflow, isActive } = useActiveWorkflow();
+  const { state, saveFailed } = useBridge();
+  const { isActive } = useActiveWorkflow();
   const navItems = useNavItems();
-  const category = getCategory(workflow.categoryId);
 
   return (
-    <>
+    <header className="site-top">
       <DemoBanner />
-      <header className="masthead">
+      {saveFailed ? (
+        <p className="save-warning" role="alert">
+          Your browser isn’t letting Bridge save. Your answers will be lost when you close this tab.
+        </p>
+      ) : null}
+      <div className="masthead">
         <div className="container masthead__inner">
           <BrandLink to={state.activeWorkflow ? '/dashboard' : '/'} />
-
-          {showNav ? (
+          {showNav && isActive ? (
             <nav className="nav" aria-label="Main">
               {navItems.map((item) => (
                 <NavLink key={item.to} to={item.to} className="nav__link">
@@ -63,26 +66,12 @@ export function Masthead({ showNav = true }: { showNav?: boolean }) {
               ))}
             </nav>
           ) : null}
-
-          <div className="masthead__actions">
-            {showNav && isActive ? (
-              <Link to="/journeys" className="journey-chip">
-                <span className="journey-chip__path">
-                  {category?.title ?? 'Journey'}
-                  <span aria-hidden="true"> › </span>
-                </span>
-                <span className="journey-chip__name">{workflow.navTitle}</span>
-                <span className="journey-chip__change">Change</span>
-              </Link>
-            ) : (
-              <Link to="/journeys" className="nav__link">
-                Browse journeys
-              </Link>
-            )}
-          </div>
+          <Link to="/journeys" className="nav__link masthead__all">
+            All journeys
+          </Link>
         </div>
-      </header>
-    </>
+      </div>
+    </header>
   );
 }
 
@@ -93,24 +82,19 @@ export function Footer() {
     <footer className="footer">
       <div className="container footer__inner">
         <p className="footer__disclaimer">
-          <strong style={{ color: 'var(--c-ink-soft)' }}>{TRUST_STATEMENT}</strong>
-          <br />
-          Bridge does not authorize employment, grant CPT or OPT, determine immigration status,
-          provide legal advice, prepare or submit tax returns, replace university staff, or file
-          government forms.
+          <strong>{TRUST_STATEMENT}</strong> It can’t authorize work, decide your status, give legal
+          advice, or file anything for you.
         </p>
-        <div className="footer__meta">
-          <p>Bridge — Phase 1.5 prototype</p>
-          <p>Your answers are stored only in this browser.</p>
-          <Button
-            variant="ghost"
-            size="sm"
+        <div className="footer__links">
+          <Link to="/privacy">Your information</Link>
+          <button
+            type="button"
             onClick={() => {
-              if (window.confirm('Clear all information you have entered into Bridge?')) resetAll();
+              if (window.confirm('Delete everything you’ve entered? This can’t be undone.')) resetAll();
             }}
           >
             Clear my data
-          </Button>
+          </button>
         </div>
       </div>
     </footer>
@@ -125,30 +109,35 @@ interface AppShellProps {
 export function AppShell({ children, showNav = true }: AppShellProps) {
   return (
     <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <Masthead showNav={showNav} />
-      <main className="page">{children}</main>
+      <main className="page" id="main" tabIndex={-1}>
+        {children}
+      </main>
       <Footer />
     </>
   );
 }
 
 interface PageHeaderProps {
-  eyebrow: string;
   title: string;
   intro?: ReactNode;
   aside?: ReactNode;
   breadcrumb?: ReactNode;
 }
 
-export function PageHeader({ eyebrow, title, intro, aside, breadcrumb }: PageHeaderProps) {
+export function PageHeader({ title, intro, aside, breadcrumb }: PageHeaderProps) {
+  useEffect(() => {
+    document.title = `${title} | Bridge`;
+  }, [title]);
+
   return (
     <div className="page-header">
       {breadcrumb ? <div className="page-header__breadcrumb">{breadcrumb}</div> : null}
       <div className="page-header__top">
-        <div>
-          <p className="eyebrow">{eyebrow}</p>
-          <h1>{title}</h1>
-        </div>
+        <h1>{title}</h1>
         {aside}
       </div>
       {intro ? <div className="page-header__intro lede">{intro}</div> : null}
@@ -156,18 +145,17 @@ export function PageHeader({ eyebrow, title, intro, aside, breadcrumb }: PageHea
   );
 }
 
-/** "Bridge › Work & career › Internship / CPT" */
-export function WorkflowBreadcrumb() {
-  const { workflow } = useActiveWorkflow();
-  const category = getCategory(workflow.categoryId);
-
+export function Breadcrumb({ workflow }: { workflow: WorkflowDefinition }) {
   return (
     <nav className="breadcrumb" aria-label="Breadcrumb">
-      <Link to="/">Bridge</Link>
-      <span aria-hidden="true">›</span>
-      <Link to="/journeys">{category?.title}</Link>
-      <span aria-hidden="true">›</span>
-      <span aria-current="page">{workflow.navTitle}</span>
+      <Link to="/journeys">All journeys</Link>
+      <span aria-hidden="true">/</span>
+      <span>{workflow.navTitle}</span>
     </nav>
   );
+}
+
+export function WorkflowBreadcrumb() {
+  const { workflow } = useActiveWorkflow();
+  return <Breadcrumb workflow={workflow} />;
 }

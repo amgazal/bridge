@@ -5,9 +5,9 @@ import type { NextAction as NextActionData, WorkflowDefinition } from '../workfl
 import { findAuthority } from '../workflows/types';
 
 const LABEL: Record<NextActionData['tone'], string> = {
-  action: 'Your next action',
-  waiting: 'Your next action · needs an authority',
-  done: 'Your next action · final step',
+  action: 'Your next step',
+  waiting: 'Your next step, with someone else',
+  done: 'Your last step',
 };
 
 const ICON: Record<NextActionData['tone'], typeof SparkIcon> = {
@@ -19,11 +19,9 @@ const ICON: Record<NextActionData['tone'], typeof SparkIcon> = {
 interface NextActionProps {
   action: NextActionData;
   workflow: WorkflowDefinition;
-  /** Preview journeys show an illustrative action, not a live one. */
-  illustrative?: boolean;
 }
 
-export function NextActionCard({ action, workflow, illustrative }: NextActionProps) {
+export function NextActionCard({ action, workflow }: NextActionProps) {
   const Icon = ICON[action.tone];
   const authority = findAuthority(workflow, action.authorityId);
 
@@ -36,7 +34,7 @@ export function NextActionCard({ action, workflow, illustrative }: NextActionPro
         <div className="next-action__meta">
           <p className="next-action__label">
             <Icon size={13} />
-            {illustrative ? 'Example next action' : LABEL[action.tone]}
+            {LABEL[action.tone]}
           </p>
           <TrustBadge level={action.trust} authority={authority?.shortLabel} />
         </div>
