@@ -1,3 +1,4 @@
+import { health } from '../../src/server/health';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { RelayClient } from '@amgazal/relay-sdk';
 import handler from '../../netlify/functions/relay-reminder-webhook.mts';
@@ -475,6 +476,22 @@ it('reschedules atomically, rejects stale edits and suppresses an old signed eve
     [],
   );
 });
+
+it.runIf(process.env.BRIDGE_RELAY_CI === '1')(
+  'checks local database and real Relay readiness',
+  async () => {
+    expect(
+      await health({
+        SUPABASE_URL: url,
+        SUPABASE_SERVICE_ROLE_KEY: serviceKey,
+        BRIDGE_RELAY_WEBHOOK_SECRET: fixtureSecret,
+        RELAY_URL: 'http://127.0.0.1:8080',
+        RELAY_API_KEY: 'synthetic-presence-only',
+      }),
+    ).toBe(true);
+  },
+  15000,
+);
 
 function relayApp() {
   const admin = (...args: string[]) => {

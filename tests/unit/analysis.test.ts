@@ -38,6 +38,7 @@ function call() {
   return handler(
     new Request('http://localhost/api/analyze-offer-letter', {
       method: 'POST',
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ letterText: letter }),
     }),
   );
@@ -101,7 +102,7 @@ function post(body: unknown, signal?: AbortSignal, headers?: HeadersInit) {
   return handler(
     new Request('http://localhost/api/analyze-offer-letter', {
       method: 'POST',
-      headers,
+      headers: { 'content-type': 'application/json', ...headers },
       signal,
       body: JSON.stringify(body),
     }),

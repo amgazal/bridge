@@ -1,3 +1,4 @@
+import { report, classify } from '../../src/operations.ts';
 import { readBoundedBody } from './shared/body.ts';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -88,7 +89,10 @@ function json(body: AnalyzeResponseBody, status: number): Response {
 }
 
 function fail(code: AnalyzeErrorCode, message: string, status: number): Response {
-  return json({ ok: false, code, message }, status);
+  const id = report('analysis', code === 'not-configured' ? 'permanent' : classify(status));
+  const response = json({ ok: false, code, message }, status);
+  if (id) response.headers.set('X-Request-Id', id);
+  return response;
 }
 
 export default async function handler(request: Request): Promise<Response> {
@@ -109,6 +113,12 @@ export default async function handler(request: Request): Promise<Response> {
       request.headers.get('sec-fetch-site') === 'cross-site'
     )
       return fail('invalid-input', 'Invalid origin.', 403);
+    if (
+      !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(
+        request.headers.get('content-type') ?? '',
+      )
+    )
+      return fail('invalid-input', 'Use application/json.', 415);
     const bytes = await readBoundedBody(request, MAX_BODY_BYTES);
     if (!bytes) return fail('too-long', 'Request too large.', 413);
     const body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
@@ -141,6 +151,8 @@ export default async function handler(request: Request): Promise<Response> {
       apiKey,
       timeout: SERVER_TIMEOUT_MS,
       maxRetries: 0,
+      baseURL: 'https://api.anthropic.com',
+      fetchOptions: { redirect: 'error' },
       logLevel: 'off',
     });
     const minimized = minimize(letterText.trim());

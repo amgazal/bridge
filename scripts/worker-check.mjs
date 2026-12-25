@@ -29,6 +29,24 @@ await wait(first, 'queued', 0);
 compose('up', '-d', '--no-deps', 'worker');
 await wait(first, 'succeeded', 1);
 await wait(await relay.submit({ type: 'demo.fail', payload: {}, max_attempts: 2 }), 'dead', 2);
+// No destinations are configured. A real scoped webhook job must fail closed.
+const eventId = crypto.randomUUID();
+await wait(
+  await relay.submit({
+    type: 'webhook.deliver',
+    payload: {
+      destination: 'reminder-events',
+      event_id: eventId,
+      event_type: 'bridge.reminder.due.v1',
+      data: { contract_version: 1 },
+    },
+    max_attempts: 1,
+    idempotency_key: 'bridge-reminder:' + eventId + ':v1',
+  }),
+  'dead',
+  1,
+);
+console.log('Unconfigured scoped webhook failed closed after one attempt');
 compose('stop', 'worker');
 const pending = await relay.submit({ type: 'demo.noop', payload: {} });
 await wait(pending, 'queued', 0);

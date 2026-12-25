@@ -1,3 +1,4 @@
+import { report, classify } from '../operations';
 import { AccountData } from './AccountData';
 import { useBridge } from '../hooks/useBridge';
 import { useContext, useState, type FormEvent } from 'react';
@@ -66,7 +67,8 @@ export function AccountPage() {
         change('login');
         setNotice('Password updated. Sign in again.');
       }
-    } catch {
+    } catch (error) {
+      report('authentication', classify((error as { status?: number } | null)?.status));
       setNotice('Unable to continue. Check your connection and details or request a fresh code.');
     } finally {
       setBusy(false);

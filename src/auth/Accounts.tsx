@@ -1,3 +1,4 @@
+import { report } from '../operations';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { BridgeProvider } from '../state/BridgeProvider';
@@ -5,8 +6,8 @@ import { supabaseRepository } from '../persistence/supabase';
 import type { ProgressRepository } from '../persistence/repository';
 import { AccountContext } from './context';
 
-const url = 'http://127.0.0.1:57321';
-const key = import.meta.env.BRIDGE_LOCAL_PUBLIC_KEY;
+const url = import.meta.env.BRIDGE_PUBLIC_URL;
+const key = import.meta.env.BRIDGE_PUBLIC_KEY;
 const client = createClient(url, key, {
   auth: { storageKey: 'bridge.auth', detectSessionInUrl: false },
 });
@@ -44,6 +45,7 @@ export default function Accounts({ children }: { children: ReactNode }) {
       identity = token = undefined;
     }
     function expire() {
+      report('session', 'action');
       detach();
       setAccount('expired');
     }

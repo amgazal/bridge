@@ -64,16 +64,16 @@ Bridge organizes information and preparation steps. It does not provide legal ad
 
 ## Running locally
 
-Use Node.js 22.12 or newer and npm, matching the requirements of the locked tooling dependencies.
+Use Node.js 24 and npm. Read the [operations and release runbook](docs/phase-8.md) before enabling account services. Docker Desktop can publish IPv6 wildcard ports even on the requested loopback network. The database launcher refuses that configuration.
 
 ```bash
 git clone https://github.com/amgazal/bridge.git
 cd bridge
-npm install
+npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite, normally `http://localhost:5173`.
+Open the local URL printed by Vite, normally `http://127.0.0.1:5173`.
 
 AI analysis is optional. To enable it, copy the environment template:
 

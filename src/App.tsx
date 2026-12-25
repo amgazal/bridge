@@ -1,3 +1,4 @@
+import { report } from './operations';
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import {
   Navigate,
@@ -51,6 +52,7 @@ function ScrollToTop() {
 
 // Preserve in-memory progress and sync controls if a route chunk cannot be fetched.
 function unavailableRoute() {
+  report('route', 'temporary');
   return {
     default: () => (
       <AppShell>
@@ -80,7 +82,7 @@ const OfferCheckerPage = lazy(() =>
     .then((m) => ({ default: m.OfferCheckerPage }))
     .catch(unavailableRoute),
 );
-const Provider = import.meta.env.BRIDGE_LOCAL_PUBLIC_KEY
+const Provider = import.meta.env.BRIDGE_PUBLIC_KEY
   ? lazy(() => import('./auth/Accounts'))
   : BridgeProvider;
 const AccountPage = lazy(() =>
@@ -100,7 +102,7 @@ export default function App() {
         <Router>
           <ScrollToTop />
           <Routes>
-            {import.meta.env.BRIDGE_LOCAL_PUBLIC_KEY && (
+            {import.meta.env.BRIDGE_PUBLIC_KEY && (
               <Route path="/account" element={<AccountPage />} />
             )}
             <Route path="/" element={<LandingPage />} />

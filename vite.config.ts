@@ -1,3 +1,4 @@
+import { publicConfig, headers } from './scripts/build-policy.ts';
 import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite';
 import { MAX_BODY_BYTES } from './src/types/analysisLimits.ts';
 import react from '@vitejs/plugin-react';
@@ -17,6 +18,10 @@ function devFunctionsPlugin(): Plugin {
   return {
     name: 'bridge-dev-functions',
     apply: 'serve',
+    configResolved(config) {
+      if (config.server.host !== '127.0.0.1' || config.preview.host !== '127.0.0.1')
+        throw Error('Bridge development and preview require 127.0.0.1.');
+    },
     configureServer(server: ViteDevServer) {
       server.middlewares.use((req, res, next) => {
         if (!req.url || !req.url.startsWith(FUNCTION_PATH)) {
@@ -85,13 +90,26 @@ export default defineConfig(({ mode, command }) => {
     if (env[key] && process.env[key] === undefined) process.env[key] = env[key];
   }
 
-  const key = process.env.BRIDGE_LOCAL_PUBLIC_KEY;
+  const { key, url } = publicConfig(mode, command === 'serve', process.env);
   return {
+    envPrefix: [],
+    server: { host: '127.0.0.1', cors: false },
+    preview: { host: '127.0.0.1', cors: false },
+    build: { outDir: mode === 'staging' ? 'dist-staging' : 'dist' },
     define: {
-      'import.meta.env.BRIDGE_LOCAL_PUBLIC_KEY': JSON.stringify(
-        command === 'serve' && key?.startsWith('sb_publishable_') ? key : '',
-      ),
+      'import.meta.env.BRIDGE_PUBLIC_KEY': JSON.stringify(key),
+      'import.meta.env.BRIDGE_PUBLIC_URL': JSON.stringify(url),
     },
-    plugins: [react(), devFunctionsPlugin()],
+    plugins: [
+      react(),
+      devFunctionsPlugin(),
+      {
+        name: 'bridge-security-policy',
+        apply: 'build',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: '_headers', source: headers(url) });
+        },
+      },
+    ],
   };
 });

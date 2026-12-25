@@ -34,6 +34,9 @@ begin
 end $$;
 SQL
 pg_dump -Fc -n public -n auth -n bridge_private -f "$archive"
+# template0 supplies an empty public schema. The archive owns its definition.
+# Only touch the newly created target. No CASCADE, so unexpected contents fail.
+psql -Xq -v ON_ERROR_STOP=1 -d "$target" -c 'drop schema public'
 pg_restore --single-transaction --exit-on-error -d "$target" "$archive"
 psql -Xq -v ON_ERROR_STOP=1 -d "$target" <<'SQL'
 do $$

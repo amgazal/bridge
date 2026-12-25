@@ -1,3 +1,4 @@
+import { report } from '../operations';
 import { analyzeOfferLetter, compareInternship } from './offerLetterAnalyzer';
 import { toOfferLetterAnalysis } from './aiAnalysisAdapter';
 import type { InternshipInfo, OfferLetterAnalysis } from '../types';
@@ -66,6 +67,7 @@ export async function requestAiAnalysis(
   try {
     response = await fetch(ENDPOINT, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
@@ -118,6 +120,15 @@ export async function analyzeWithFallback(
     return sample ? result : compareInternship(result, text, internship);
   } catch (error) {
     if (signal.aborted) return null;
+    const code = error instanceof AiAnalysisError ? error.code : 'unreachable';
+    report(
+      'fallback',
+      code === 'not-configured'
+        ? 'permanent'
+        : code === 'invalid-input' || code === 'too-long'
+          ? 'action'
+          : 'temporary',
+    );
     return {
       ...analyzeOfferLetter(text, internship, !sample),
       fallbackReason:

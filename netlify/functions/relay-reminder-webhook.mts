@@ -1,3 +1,5 @@
+import { validOrigin, privateFetch } from '../../src/server/health.ts';
+import { report } from '../../src/operations.ts';
 import { readBoundedBody } from './shared/body.ts';
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -23,9 +25,17 @@ export default async function handler(request: Request): Promise<Response> {
   const secret = process.env.BRIDGE_RELAY_WEBHOOK_SECRET;
   const url = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret || !url || !serviceKey) return response(503);
+  if (
+    !secret ||
+    secret.trim().length < 32 ||
+    !validOrigin(url, 'database') ||
+    !serviceKey?.trim()
+  ) {
+    report('configuration', 'action');
+    return response(503);
+  }
 
-  const body = await readBoundedBody(request, MAX_BODY_BYTES);
+  const body = await readBoundedBody(request, MAX_BODY_BYTES).catch(() => null);
   if (!body) return response(413);
   const verified = verifyReminderWebhook(body, request.headers, secret);
   if (!verified.ok) {
@@ -37,6 +47,7 @@ export default async function handler(request: Request): Promise<Response> {
 
   try {
     const db = createClient(url, serviceKey, {
+      global: { fetch: privateFetch },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const transport = inAppNotificationTransport(db);
@@ -44,7 +55,9 @@ export default async function handler(request: Request): Promise<Response> {
       verified.event,
       createHash('sha256').update(body).digest('hex'),
     );
-    console.info(JSON.stringify({ event: 'reminder_webhook', outcome }));
+    console.info(
+      JSON.stringify({ event: 'reminder_webhook', outcome, id: verified.event.eventId }),
+    );
     if (outcome === 'deferred') return response(503);
     if (outcome === 'conflict') return response(409);
     return response(204);

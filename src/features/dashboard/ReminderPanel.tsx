@@ -1,3 +1,4 @@
+import { report, classify } from '../../operations';
 import {
   useCallback,
   useContext,
@@ -85,6 +86,7 @@ export function ReminderPanel() {
     if (signal.aborted || request !== sequence.current) return;
     setFailed(true);
     if (result.error) {
+      report('reminder', classify(result.status));
       setNotice('Reminders are temporarily unavailable. Reconnect and retry.');
       return;
     }
@@ -107,6 +109,7 @@ export function ReminderPanel() {
       try {
         await load();
       } catch {
+        report('reminder', 'temporary');
         if (active && !signal?.aborted)
           setNotice('Reminders are temporarily unavailable. Reconnect and retry.');
       } finally {
@@ -151,6 +154,7 @@ export function ReminderPanel() {
         .abortSignal(signal);
       if (!signal.aborted) {
         if (result.error) {
+          report('reminder', classify(result.status));
           if (result.status === 409) {
             setDraft(null);
             setEditing(null);
@@ -164,6 +168,7 @@ export function ReminderPanel() {
         }
       }
     } catch {
+      report('reminder', 'temporary');
       if (!signal.aborted) setNotice('Reminder could not be saved. Reconnect and try again.');
     } finally {
       setBusy(false);
@@ -184,6 +189,7 @@ export function ReminderPanel() {
         .abortSignal(signal);
       if (!signal.aborted) {
         if (result.error) {
+          report('reminder', classify(result.status));
           if (result.status === 409) {
             setDraft(null);
             setEditing(null);
@@ -195,6 +201,7 @@ export function ReminderPanel() {
         }
       }
     } catch {
+      report('reminder', 'temporary');
       if (!signal.aborted) setNotice('Reminder could not be cancelled. Reconnect and retry.');
     } finally {
       setBusy(false);

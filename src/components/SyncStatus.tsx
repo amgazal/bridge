@@ -1,3 +1,4 @@
+import { report } from '../operations';
 import { useEffect, useRef } from 'react';
 import { useBridge } from '../hooks/useBridge';
 import { personalSnapshot } from '../persistence/codec';
@@ -14,6 +15,8 @@ export function SyncStatus() {
   const { state, sync } = useBridge();
   const { status, changed, review, reviewFailed, error, interrupted } = sync.snapshot();
   useEffect(() => {
+    if (status === 'failed') report('sync', 'temporary');
+    if (status === 'conflict') report('sync', 'action');
     if (status === 'saved') return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();

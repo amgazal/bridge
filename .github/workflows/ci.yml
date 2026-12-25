@@ -34,6 +34,7 @@ jobs:
       - run: npm test
       - run: npm run eval:analysis
       - run: npm run build
+      - run: node scripts/check-staging.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run db:start
