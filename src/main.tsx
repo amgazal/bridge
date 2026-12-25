@@ -1,3 +1,4 @@
+import './browserValidation';
 import { report } from './operations';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

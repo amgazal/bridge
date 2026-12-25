@@ -80,7 +80,11 @@ export function AccountPage() {
         <PageHeader
           eyebrow="Bridge account"
           title={account.email ? 'Your account' : titles[mode]}
-          intro="Account progress is saved to the local development server. Guest progress stays separate in this browser. Use synthetic data only."
+          intro={
+            import.meta.env.MODE === 'staging'
+              ? 'Account progress is saved to the staging server. Guest progress stays separate in this browser. Use synthetic data only.'
+              : 'Account progress is saved to the local development server. Guest progress stays separate in this browser. Use synthetic data only.'
+          }
         />
         <div className="card">
           {account.email ? (

@@ -36,6 +36,7 @@ jobs:
       - run: npm run build
       - run: node scripts/check-staging.mjs
       - run: npx playwright install --with-deps chromium
+      - run: node scripts/browser-policy.mjs
       - run: npm run test:e2e
       - run: npm run db:start
       - run: npm run db:reset
