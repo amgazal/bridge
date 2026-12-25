@@ -133,6 +133,14 @@ test('the demo gives a student their own work back, and clearing removes everyth
   expect(stored).not.toContain('Hydrology');
 });
 
+test('a new student starts with nothing checked', async ({ page }) => {
+  await startDemo(page);
+  await expect(page.getByRole('heading', { name: 'Check your offer letter' })).toBeVisible();
+  await expect(page.getByText('Nothing right now.')).toBeVisible();
+  await page.goto('/offer-letter');
+  await expect(page.getByText('No letter checked yet')).toBeVisible();
+});
+
 test('the calculators answer the question they ask', async ({ page }) => {
   await page.goto('/journeys/campus-job');
   await page.getByLabel('Hours per week').fill('12');

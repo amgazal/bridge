@@ -33,7 +33,10 @@ function useExample() {
   return useMemo(() => {
     const state = buildDemoState();
     const letter = buildDemoLetter(demoDates());
-    state.cpt.offerLetter.analysis = analyzeOfferLetter(letter, state.cpt.internship, false);
+    state.cpt.offerLetter = {
+      ...state.cpt.offerLetter,
+      analysis: analyzeOfferLetter(letter, state.cpt.internship, false),
+    };
     return { action: cptEngine.getNextAction(state), applyBy: applyByDate(state) };
   }, []);
 }
