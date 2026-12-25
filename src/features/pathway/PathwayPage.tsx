@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useMemo } from 'react';
 import { AppShell, PageHeader, WorkflowBreadcrumb } from '../../components/AppShell';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
@@ -7,6 +6,7 @@ import { Card } from '../../components/Card';
 import { CheckIcon } from '../../components/Icon';
 import { NextActionCard } from '../../components/NextAction';
 import { Pathway } from '../../components/Pathway';
+import { RulesChecked, RulesNotice } from '../../components/RulesNotice';
 import { SourceList } from '../../components/SourceReference';
 import { TrustNote } from '../../components/TrustNote';
 import { useActiveWorkflow } from '../../hooks/useActiveWorkflow';
@@ -18,18 +18,9 @@ import './pathway.css';
 export function PathwayPage() {
   const { state, setReviewedRequirements } = useBridge();
   const { workflow } = useActiveWorkflow();
-  const location = useLocation();
-  const understandRef = useRef<HTMLDivElement>(null);
 
   const stages = useMemo(() => resolveStages(workflow, state), [workflow, state]);
   const nextAction = useMemo(() => resolveNextAction(workflow, state), [workflow, state]);
-
-  // Deep link from the pathway stage and the next-action card.
-  useEffect(() => {
-    if (location.hash === '#understand') {
-      understandRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [location.hash]);
 
   const completed = stages.filter((stage) => stage.status === 'complete').length;
   const youControl = stages.filter((stage) => !stage.requiresAuthorityDecision).length;
@@ -39,18 +30,11 @@ export function PathwayPage() {
       <div className="container">
         <PageHeader
           breadcrumb={<WorkflowBreadcrumb />}
-          eyebrow={workflow.tagline ?? 'Your pathway'}
           title={workflow.title}
-          intro={
-            <>
-              {stages.length} stages from start to finish. Bridge helps with the {youControl} you
-              control — the rest belong to an authority, and you will see exactly where the handoff
-              happens.
-            </>
-          }
+          intro={`${stages.length} steps from start to finish. You control ${youControl} of them. For the rest, you’ll see who decides.`}
           aside={
             <Badge tone="neutral">
-              {completed} of {stages.length} stages complete
+              {completed} of {stages.length} steps done
             </Badge>
           }
         />
@@ -58,14 +42,15 @@ export function PathwayPage() {
         <div className="stack-6">
           {nextAction ? <NextActionCard action={nextAction} workflow={workflow} /> : null}
 
+          <RulesNotice />
+
           <Pathway stages={stages} workflow={workflow} />
 
           {workflow.understand ? (
-            <div ref={understandRef} id="understand">
+            <div id="understand">
               <Card>
                 <div className="section-heading" style={{ marginBottom: 0 }}>
                   <div className="section-heading__text">
-                    <p className="eyebrow">Understand</p>
                     <h2>{workflow.understand.title}</h2>
                     <p className="muted small measure">{workflow.understand.description}</p>
                   </div>
@@ -76,19 +61,16 @@ export function PathwayPage() {
                   ) : null}
                 </div>
 
-                <ol className="understand-list" style={{ marginTop: 'var(--s-5)' }}>
-                  {workflow.understand.points.map((point, index) => (
+                <ul className="understand-list">
+                  {workflow.understand.points.map((point) => (
                     <li key={point.title}>
                       <p className="understand-list__title">
-                        <span className="understand-list__number">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
                         {point.title}
                       </p>
                       <p className="understand-list__body">{point.body}</p>
                     </li>
                   ))}
-                </ol>
+                </ul>
 
                 <div className="requirements__footer">
                   <TrustNote variant="plain" />
@@ -109,11 +91,10 @@ export function PathwayPage() {
 
           {workflow.sources.length > 0 ? (
             <Card variant="sunken">
-              <SourceList sources={workflow.sources} title="Where the official rules live" />
-              <p className="micro muted" style={{ marginTop: 'var(--s-4)' }}>
-                Bridge summarizes these processes in plain language. Where Bridge and an official
-                source disagree, the official source is correct.
-              </p>
+              <SourceList sources={workflow.sources} title="Official pages" />
+              <div className="card__note">
+                <RulesChecked />
+              </div>
             </Card>
           ) : null}
         </div>

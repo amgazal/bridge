@@ -120,9 +120,9 @@ function QuestionRow({
     <div className="guided-question">
       <div className="guided-question__head">
         <span className="guided-question__index">
-          {String(index + 1).padStart(2, '0')}
+          {index + 1}
           {question.necessity === 'supporting' ? (
-            <span className="guided-question__supporting"> · Supporting</span>
+            <span className="guided-question__supporting"> Supporting</span>
           ) : null}
         </span>
         <div className="guided-question__badges">
@@ -159,7 +159,7 @@ function QuestionRow({
       )}
 
       <div className="guided-question__actions">
-        <button type="button" className="guided-question__help" onClick={onOpenHelp}>
+        <button type="button" className="guided-question__help" onClick={onOpenHelp} aria-label={`Need help? ${question.label}`}>
           <InfoIcon size={13} />
           Need help?
         </button>

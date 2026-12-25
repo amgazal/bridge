@@ -17,8 +17,8 @@ export const ACADEMIC_YEARS: Option<AcademicYear>[] = [
   { value: 'sophomore', label: 'Sophomore' },
   { value: 'junior', label: 'Junior' },
   { value: 'senior', label: 'Senior' },
-  { value: 'masters-1', label: "Master's — year 1" },
-  { value: 'masters-2', label: "Master's — year 2" },
+  { value: 'masters-1', label: "Master's, year 1" },
+  { value: 'masters-2', label: "Master's, year 2" },
   { value: 'doctoral', label: 'Doctoral' },
   { value: 'other', label: 'Other' },
 ];

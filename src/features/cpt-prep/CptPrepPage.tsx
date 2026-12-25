@@ -6,6 +6,7 @@ import { GuidedForm } from '../../components/GuidedForm';
 import { AlertIcon } from '../../components/Icon';
 import { Meter } from '../../components/Meter';
 import { SourceList } from '../../components/SourceReference';
+import { RequestChecklist } from '../../components/RequestChecklist';
 import { TrustLegend } from '../../components/TrustBadge';
 import { TrustNote } from '../../components/TrustNote';
 import { useActiveWorkflow } from '../../hooks/useActiveWorkflow';
@@ -35,9 +36,8 @@ export function CptPrepPage() {
       <div className="container container--narrow">
         <PageHeader
           breadcrumb={<WorkflowBreadcrumb />}
-          eyebrow="Prepare"
-          title="CPT preparation worksheet"
-          intro={`${questionCount} questions in three short sections. Every question has a "Need help?" panel explaining what it means, why it is needed, where to find it, and who confirms it.`}
+          title="Prepare your answers"
+          intro={`${questionCount} questions. “Need help?” explains what each one means, why it matters, and who confirms it.`}
         />
 
         <div className="stack-5">
@@ -45,13 +45,12 @@ export function CptPrepPage() {
             <AlertIcon size={18} className="prep-notice__icon" />
             <div>
               <p className="prep-notice__title">
-                This is a preparation tool, not Cornell’s CPT form
+                This isn’t Cornell’s form
               </p>
               <p className="prep-notice__body">
-                Nothing you enter here is submitted anywhere. Bridge cannot list Cornell’s official
-                form fields — these are the questions students are commonly asked to answer.
-                Questions marked <strong>Supporting</strong> are worth having ready, but Bridge does
-                not claim Cornell requires them. Confirm the official requirements with Cornell.
+                These are the questions students are usually asked, so you can work out your answers
+                first. Nothing here is sent anywhere. Questions marked <strong>Supporting</strong> are
+                good to have ready but may not be required.
               </p>
             </div>
           </div>
@@ -86,25 +85,14 @@ export function CptPrepPage() {
             onToggleFlag={toggleAdviserFlag}
           />
 
-          <Card variant="sunken">
-            <div className="row row--between row--wrap">
-              <div>
-                <h3 className="card__title" style={{ marginBottom: 4 }}>
-                  {progress.isComplete
-                    ? 'Your worksheet is complete'
-                    : `${progress.total - progress.completed} required questions left`}
-                </h3>
-                <p className="small muted measure">
-                  {progress.isComplete
-                    ? 'Take this to your adviser meeting, then submit Cornell’s official request.'
-                    : 'Your answers save automatically as you type. You can come back to this at any time.'}
-                </p>
-              </div>
-              <LinkButton to="/dashboard" variant="secondary" withArrow>
-                See your summary
-              </LinkButton>
-            </div>
-          </Card>
+          <div className="row row--between row--wrap">
+            <p className="muted">Your answers save as you type.</p>
+            <LinkButton to="/summary" variant="secondary">
+              See the summary for your adviser
+            </LinkButton>
+          </div>
+
+          <RequestChecklist />
 
           <Card>
             <SourceList sources={workflow.sources} />

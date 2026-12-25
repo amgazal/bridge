@@ -35,9 +35,8 @@ export function ProfilePage() {
         </div>
 
         <PageHeader
-          eyebrow="Step 2 of 3"
           title="Tell us about your studies"
-          intro="These details determine which rules apply to you and which questions Bridge asks later. Bridge is built for international students at any university — this prototype pilots the full workflow with F-1 students at Cornell, so those two fields are prefilled."
+          intro="This decides which questions Bridge asks. It’s written for F-1 students at Cornell, so those two are filled in. Rules at other universities can differ."
         />
 
         <form
@@ -57,7 +56,7 @@ export function ProfilePage() {
                 label="University"
                 value={values.university}
                 onChange={(value) => setField('university', value)}
-                helper="Any university. Cornell is the current pilot."
+                helper="Bridge’s deadlines and links are Cornell’s."
                 error={errors.university}
               />
               <SelectField
@@ -66,7 +65,7 @@ export function ProfilePage() {
                 onChange={(value) => setField('immigrationStatus', value)}
                 options={IMMIGRATION_STATUSES.map((status) => ({ value: status, label: status }))}
                 error={errors.immigrationStatus}
-                helper="The built workflow is piloted for F-1 students. Other statuses are coming."
+                helper="CPT is only for F-1 students."
               />
               <SelectField
                 label="Degree level"
@@ -97,7 +96,7 @@ export function ProfilePage() {
                 onChange={(value) =>
                   setField('fullTimeSemestersCompleted', value.replace(/[^\d]/g, '').slice(0, 2))
                 }
-                helper="Completed terms only — not the one you are in now."
+                helper="Completed terms only, not the one you are in now."
                 inputMode="numeric"
                 error={errors.fullTimeSemestersCompleted}
               />
@@ -106,7 +105,7 @@ export function ProfilePage() {
                   label="Expected graduation date"
                   value={values.expectedGraduation}
                   onChange={(value) => setField('expectedGraduation', value)}
-                  helper="An approximate date is fine — you can change it later."
+                  helper="An approximate date is fine, and you can change it later."
                   error={errors.expectedGraduation}
                 />
               </FormRow>

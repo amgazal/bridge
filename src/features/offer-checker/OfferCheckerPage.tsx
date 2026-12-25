@@ -1,19 +1,22 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AppShell, PageHeader, WorkflowBreadcrumb } from '../../components/AppShell';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { DocumentChecker } from '../../components/DocumentChecker';
 import { EmptyState } from '../../components/EmptyState';
 import { DocumentIcon } from '../../components/Icon';
-import { TrustNote } from '../../components/TrustNote';
-import { DEMO_OFFER_LETTER } from '../../data/demoOfferLetter';
+import { buildDemoLetter, demoDates } from '../../data/demoOfferLetter';
 import { OFFER_CHECKS } from '../../data/offerCheckDefinitions';
 import { useBridge } from '../../hooks/useBridge';
 import type { OfferLetterAnalysis } from '../../types';
 import { toOfferLetterAnalysis } from '../../utils/aiAnalysisAdapter';
 import { AiAnalysisError, FALLBACK_REASON, requestAiAnalysis } from '../../utils/aiOfferLetterClient';
 import { formatTimestamp, pluralize } from '../../utils/format';
+import { draftEmployerEmail } from '../../utils/employerEmail';
 import { analyzeOfferLetter, buildConsistencyNotes } from '../../utils/offerLetterAnalyzer';
+import { MAX_LETTER_CHARS } from '../../types/aiAnalysis';
+import { EmailDraftCard } from './EmailDraftCard';
 import { AnalyzingPanel } from './AnalyzingPanel';
 import './offerChecker.css';
 
@@ -23,36 +26,39 @@ export function OfferCheckerPage() {
   const [usedDemo, setUsedDemo] = useState(state.cpt.offerLetter.usedDemoLetter);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const analysis = state.cpt.offerLetter.analysis;
+  const [useClaude, setUseClaude] = useState(true);
+
+  const saved = state.cpt.offerLetter;
+  // Compared on every render, so editing the internship updates it.
+  const analysis = saved.analysis && {
+    ...saved.analysis,
+    consistencyNotes: saved.usedDemoLetter
+      ? []
+      : buildConsistencyNotes(saved.text, state.cpt.internship),
+  };
+  const isStale = analysis !== null && text !== saved.text;
+  const email = analysis && draftEmployerEmail(analysis, state.cpt.internship);
   const trimmed = text.trim();
 
-  /**
-   * Tries Claude first, falls back to the deterministic checker on any
-   * failure. The pasted letter is never cleared by either path.
-   */
+  /** Uses Claude if the student allows it, and the built-in checker if not or if it fails. */
   const analyze = async (letter: string, isDemo: boolean) => {
-    const compareWithEntered = !isDemo;
-    setIsAnalyzing(true);
-
     let result: OfferLetterAnalysis;
-    try {
-      const ai = await requestAiAnalysis(letter);
-      result = toOfferLetterAnalysis(ai, 'Claude');
-      // Bridge's own cross-check stays local and runs whichever engine analyzed.
-      if (compareWithEntered) {
-        result.consistencyNotes = buildConsistencyNotes(letter, state.cpt.internship);
+    if (useClaude) {
+      setIsAnalyzing(true);
+      try {
+        result = toOfferLetterAnalysis(await requestAiAnalysis(letter), 'Claude');
+      } catch (error) {
+        result = {
+          ...analyzeOfferLetter(letter, state.cpt.internship, false),
+          fallbackReason:
+            error instanceof AiAnalysisError ? error.message : FALLBACK_REASON.unreachable,
+        };
+      } finally {
+        setIsAnalyzing(false);
       }
-    } catch (error) {
-      const reason =
-        error instanceof AiAnalysisError ? error.message : FALLBACK_REASON.unreachable;
-      result = {
-        ...analyzeOfferLetter(letter, state.cpt.internship, compareWithEntered),
-        fallbackReason: reason,
-      };
-    } finally {
-      setIsAnalyzing(false);
+    } else {
+      result = analyzeOfferLetter(letter, state.cpt.internship, false);
     }
-
     saveOfferLetter({ text: letter, analysis: result, usedDemoLetter: isDemo });
   };
 
@@ -63,9 +69,10 @@ export function OfferCheckerPage() {
 
   const loadDemo = () => {
     if (isAnalyzing) return;
-    setText(DEMO_OFFER_LETTER);
+    const letter = buildDemoLetter(demoDates());
+    setText(letter);
     setUsedDemo(true);
-    void analyze(DEMO_OFFER_LETTER, true);
+    void analyze(letter, true);
   };
 
   const reset = () => {
@@ -79,9 +86,8 @@ export function OfferCheckerPage() {
       <div className="container">
         <PageHeader
           breadcrumb={<WorkflowBreadcrumb />}
-          eyebrow="Prepare"
-          title="Offer letter checker"
-          intro={`Paste your offer letter. Bridge checks it for the ${OFFER_CHECKS.length} details a CPT request is built from, and tells you exactly what to ask your employer for.`}
+          title="Check your offer letter"
+          intro={`Paste your letter. Bridge looks for the ${OFFER_CHECKS.length} details a CPT request needs and tells you what to ask your employer for.`}
           aside={
             state.cpt.offerLetter.analyzedAt ? (
               <Badge tone="neutral">
@@ -94,31 +100,49 @@ export function OfferCheckerPage() {
         <div className="checker">
           <div className="paste-panel">
             <div className="paste-panel__toolbar">
-              <p className="eyebrow">Your offer letter</p>
-              {usedDemo ? <Badge tone="brand">Demo letter loaded</Badge> : null}
+              <label htmlFor="offer-text" className="field__label">
+                Your offer letter
+              </label>
+              {usedDemo ? <Badge tone="brand">Demo letter</Badge> : null}
             </div>
-
-            <label htmlFor="offer-text" className="visually-hidden">
-              Paste your offer letter
-            </label>
             <textarea
               id="offer-text"
               className="paste-panel__textarea"
               value={text}
               disabled={isAnalyzing}
-              placeholder="Paste the full text of your offer letter here — including the letterhead at the top and the signature block at the bottom."
+              maxLength={MAX_LETTER_CHARS}
+              placeholder="Paste all of it, from the letterhead at the top to the signature at the bottom."
+              aria-describedby="letter-privacy"
               onChange={(event) => {
                 setText(event.target.value);
                 setUsedDemo(false);
               }}
             />
 
+            <div className="ai-choice">
+              <label className="check-line">
+                <input
+                  type="checkbox"
+                  checked={useClaude}
+                  disabled={isAnalyzing}
+                  onChange={(event) => setUseClaude(event.target.checked)}
+                />
+                Let Claude read it
+              </label>
+              <p id="letter-privacy" className="small muted">
+                {useClaude
+                  ? 'The letter’s text is sent to Anthropic, which makes Claude. ID numbers are removed first, and your profile isn’t included.'
+                  : 'Your letter stays in this browser. Simple rules check it, which can miss unusual wording.'}{' '}
+                <Link to="/privacy">How your information is handled</Link>
+              </p>
+            </div>
+
             <div className="paste-panel__actions">
               <Button onClick={runAnalysis} disabled={trimmed.length < 40 || isAnalyzing}>
-                {isAnalyzing ? 'Analyzing…' : 'Check my letter'}
+                {isAnalyzing ? 'Reading…' : 'Check my letter'}
               </Button>
               <Button variant="secondary" onClick={loadDemo} disabled={isAnalyzing}>
-                Try demo offer letter
+                Use a sample letter
               </Button>
               {analysis && !isAnalyzing ? (
                 <Button variant="ghost" size="sm" onClick={reset}>
@@ -130,14 +154,6 @@ export function OfferCheckerPage() {
               </span>
             </div>
 
-            <p className="small muted" style={{ marginTop: 'var(--s-4)' }}>
-              Only the letter text is sent for analysis — never your profile or the rest of your
-              Bridge data. Bridge checks whether the details are present; it does not decide whether
-              your request will be approved.
-              {usedDemo
-                ? ' Because this is the sample letter, it is not compared against the internship details you entered.'
-                : ''}
-            </p>
           </div>
 
           <div className="stack-4">
@@ -146,18 +162,27 @@ export function OfferCheckerPage() {
             ) : !analysis ? (
               <EmptyState
                 title="No letter checked yet"
-                body="Paste your letter and run the check, or load the demo letter to see how it works. The demo is intentionally missing one requirement."
+                body="Paste yours, or use the sample letter to see how it works. The sample has one detail missing on purpose."
                 action={
                   <Button variant="secondary" onClick={loadDemo}>
                     <DocumentIcon size={14} />
-                    Try demo offer letter
+                    Use a sample letter
                   </Button>
                 }
               />
             ) : (
               <>
+                {isStale ? (
+                  <p className="stale-note" role="status">
+                    You’ve changed the letter since this check. Check it again to update the result.
+                  </p>
+                ) : null}
                 <DocumentChecker analysis={analysis} definitions={OFFER_CHECKS} />
-                <TrustNote />
+                {email ? <EmailDraftCard draft={email} /> : null}
+                <p className="small muted">
+                  This checks what the letter says. It doesn’t decide whether your request will be
+                  approved.
+                </p>
               </>
             )}
           </div>

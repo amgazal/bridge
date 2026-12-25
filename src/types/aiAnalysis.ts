@@ -45,6 +45,7 @@ export interface AnalyzeRequestBody {
 export type AnalyzeErrorCode =
   | 'not-configured'
   | 'invalid-input'
+  | 'forbidden'
   | 'too-long'
   | 'rate-limited'
   | 'upstream-error'
@@ -71,6 +72,7 @@ function nullableString(value: unknown, max: number): string | null {
   // Collapse newlines so multi-line excerpts read as one quoted line.
   const trimmed = value.replace(/\s+/g, ' ').trim();
   if (!trimmed) return null;
+  // The ellipsis marks a cut, and verifyAnalysis splits quotes on it.
   return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
 }
 
@@ -110,8 +112,8 @@ export function parseAiAnalysis(input: unknown): AiAnalysis | null {
     byId.set(id, {
       id,
       status,
-      evidence: nullableString(item.evidence, 240),
-      explanation: item.explanation.trim(),
+      evidence: nullableString(item.evidence, 400),
+      explanation: item.explanation.trim().slice(0, 400),
       actionNeeded: status === 'present' ? null : nullableString(item.actionNeeded, 300),
     });
   }
@@ -122,8 +124,8 @@ export function parseAiAnalysis(input: unknown): AiAnalysis | null {
   return {
     requirements: REQUIREMENT_IDS.map((id) => byId.get(id)!),
     readinessScore: Math.round(score),
-    summary: raw.summary.trim(),
-    nextAction: raw.nextAction.trim(),
+    summary: raw.summary.trim().slice(0, 600),
+    nextAction: raw.nextAction.trim().slice(0, 400),
   };
 }
 

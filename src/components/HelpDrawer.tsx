@@ -30,8 +30,15 @@ export function HelpDrawer({
   flagged,
   onToggleFlag,
 }: HelpDrawerProps) {
+  const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
+
+  // Kept in a ref: a new `onClose` on every render must not move focus again.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +47,14 @@ export function HelpDrawer({
     closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === CLOSE_KEY) onClose();
+      if (event.key === CLOSE_KEY) onCloseRef.current();
+      if (event.key !== 'Tab' || !panelRef.current) return;
+      const items = panelRef.current.querySelectorAll<HTMLElement>('button, input, a[href]');
+      const edge = event.shiftKey ? items[0] : items[items.length - 1];
+      if (document.activeElement === edge) {
+        event.preventDefault();
+        (event.shiftKey ? items[items.length - 1] : items[0]).focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     document.body.style.overflow = 'hidden';
@@ -50,7 +64,7 @@ export function HelpDrawer({
       document.body.style.overflow = '';
       previouslyFocused.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -64,14 +78,14 @@ export function HelpDrawer({
     <>
       <div className="drawer__backdrop" onClick={onClose} />
       <aside
+        ref={panelRef}
         className="drawer"
         role="dialog"
         aria-modal="true"
-        aria-label={`Help — ${title}`}
+        aria-label={`Help: ${title}`}
       >
         <header className="drawer__header">
           <div>
-            <p className="eyebrow">Need help?</p>
             <h2 className="drawer__title">{title}</h2>
           </div>
           <button
@@ -106,13 +120,13 @@ export function HelpDrawer({
               <div className="drawer__authority">
                 <PersonIcon size={15} className="drawer__authority-icon" />
                 <p>
-                  <strong>Yes — {authorityLabel} confirms this.</strong>{' '}
+                  <strong>Yes, {authorityLabel} confirms this.</strong>{' '}
                   {guidance.authorityConfirmation}
                 </p>
               </div>
             ) : (
               <p className="drawer__text">
-                No — you can answer this yourself from your offer letter and your own records.
+                No. You can answer this yourself from your offer letter and your own records.
               </p>
             )}
 

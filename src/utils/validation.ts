@@ -75,7 +75,7 @@ export function validateInternship(internship: InternshipInfo): Errors<Internshi
   if (!description) {
     errors.roleDescription = 'Describe the work in a sentence or two.';
   } else if (description.length < 25) {
-    errors.roleDescription = 'Add a little more detail — at least a full sentence.';
+    errors.roleDescription = 'Add a little more detail, at least a full sentence.';
   }
 
   errors.offerLetterReceived = internship.offerLetterReceived

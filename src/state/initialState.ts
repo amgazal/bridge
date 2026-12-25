@@ -9,7 +9,8 @@ import type {
 /** Bumped when the persisted shape changes. */
 export const STATE_VERSION = 3;
 
-export const EMPTY_PROFILE: StudentProfile = {
+// Frozen because every new student starts from these same objects.
+export const EMPTY_PROFILE: StudentProfile = Object.freeze({
   university: 'Cornell University',
   immigrationStatus: 'F-1',
   degreeLevel: '',
@@ -17,9 +18,9 @@ export const EMPTY_PROFILE: StudentProfile = {
   academicYear: '',
   fullTimeSemestersCompleted: '',
   expectedGraduation: '',
-};
+});
 
-export const EMPTY_INTERNSHIP: InternshipInfo = {
+export const EMPTY_INTERNSHIP: InternshipInfo = Object.freeze({
   employer: '',
   role: '',
   addressStreet: '',
@@ -31,30 +32,32 @@ export const EMPTY_INTERNSHIP: InternshipInfo = {
   hoursPerWeek: '',
   roleDescription: '',
   offerLetterReceived: '',
-};
+});
 
-export const EMPTY_OFFER_LETTER: OfferLetterState = {
+export const EMPTY_OFFER_LETTER: OfferLetterState = Object.freeze({
   text: '',
   analyzedAt: null,
   analysis: null,
   usedDemoLetter: false,
-};
+});
 
-export const EMPTY_CPT: CptWorkflowState = {
+export const EMPTY_CPT: CptWorkflowState = Object.freeze({
   internship: EMPTY_INTERNSHIP,
   offerLetter: EMPTY_OFFER_LETTER,
   worksheet: {},
   reviewedRequirements: false,
+  placementAgreementSigned: false,
+  request: 'preparing',
   flaggedForAdviser: [],
-};
+});
 
-export const INITIAL_STATE: BridgeState = {
+export const INITIAL_STATE: BridgeState = Object.freeze({
   version: STATE_VERSION,
   activeWorkflow: null,
   demoMode: false,
   profile: EMPTY_PROFILE,
   cpt: EMPTY_CPT,
-};
+});
 
 /**
  * Brings older persisted state forward instead of discarding a student's work.

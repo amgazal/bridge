@@ -1,3 +1,4 @@
+import { LINKS } from '../../rules/cornell';
 import type {
   Authority,
   Requirement,
@@ -17,7 +18,7 @@ export const CPT_AUTHORITIES: Authority[] = [
   },
   {
     id: 'cornell-iss',
-    label: 'Cornell Office of Global Learning — International Services',
+    label: 'Cornell International Services',
     shortLabel: 'Cornell',
     kind: 'university',
     decides:
@@ -28,24 +29,24 @@ export const CPT_AUTHORITIES: Authority[] = [
     label: 'Your employer',
     shortLabel: 'Employer',
     kind: 'employer',
-    decides: 'What your offer letter says — dates, hours, duties, and work location.',
+    decides: 'What your offer letter says: dates, hours, duties, and work location.',
   },
 ];
 
 export const CPT_SOURCES: Source[] = [
   {
     id: 'cornell-iss-cpt',
-    label: 'Cornell Office of Global Learning — International Services',
+    label: 'Cornell International Services',
     detail:
       'Cornell publishes the official CPT eligibility criteria, request steps, and processing times. This is the only authoritative source for what Cornell requires of you.',
-    url: 'https://global.cornell.edu',
+    url: LINKS.cpt,
   },
   {
     id: 'dhs-study-in-the-states',
-    label: 'Study in the States — U.S. Department of Homeland Security',
+    label: 'Study in the States, U.S. Department of Homeland Security',
     detail:
       'The federal source for what CPT is and the conditions attached to it. Cornell applies these rules to your case; it does not create them.',
-    url: 'https://studyinthestates.dhs.gov',
+    url: LINKS.optDhs,
   },
   {
     id: 'department-handbook',
@@ -96,7 +97,12 @@ export const CPT_STAGES: WorkflowStage[] = [
     summary: 'Gather your answers so Cornell’s official request takes minutes, not days.',
     owner: 'you',
     requiresAuthorityDecision: false,
-    requirementIds: ['academic-connection', 'course-attachment', 'enrollment-history'],
+    requirementIds: [
+      'academic-connection',
+      'course-attachment',
+      'enrollment-history',
+      'placement-agreement',
+    ],
   },
   {
     id: 'academic-review',
@@ -193,6 +199,16 @@ export const CPT_REQUIREMENTS: Requirement[] = [
     sourceIds: ['cornell-iss-cpt'],
   },
   {
+    id: 'placement-agreement',
+    label: 'CPT placement agreement',
+    description:
+      'A Cornell form, required since fall 2026. Your employer, your adviser and you all sign it.',
+    trust: 'authority-confirms',
+    authorityId: 'cornell-iss',
+    necessity: 'core',
+    sourceIds: ['cornell-iss-cpt'],
+  },
+  {
     id: 'supervisor',
     label: 'Supervisor name and title',
     description:
@@ -230,27 +246,31 @@ export const CPT_TOOLS: WorkflowTool[] = [
 
 export const CPT_UNDERSTAND_POINTS: UnderstandPoint[] = [
   {
-    title: 'CPT is training that is part of your program',
-    body: 'Curricular Practical Training is work authorization tied to your academic program — the internship has to relate to your field of study, and your program has to recognize that connection.',
+    title: 'CPT has to be part of your degree',
+    body: 'Curricular Practical Training covers work your program asks for: a required internship, a course that needs a job, a co-op, or dissertation research. The work also has to relate directly to your major.',
   },
   {
-    title: 'It is authorized before you start, never after',
-    body: 'Authorization has to be in place before your first day of work. Employers rarely know this, so the start date on your offer letter may need to move.',
+    title: 'You need your new I-20 before you start',
+    body: 'Cornell can’t backdate CPT, and you can’t work while you wait for it. Employers often don’t know this, so tell yours early.',
   },
   {
-    title: 'Enrollment history usually matters',
-    body: 'F-1 students are generally expected to have completed a period of full-time enrollment before CPT. The exact rule depends on your program, and Cornell confirms whether you meet it.',
+    title: 'Apply at least three business weeks ahead',
+    body: 'Review usually takes about three weeks. You also need a placement agreement signed by your employer, your adviser and you, so start on that before the three weeks begin.',
   },
   {
-    title: 'Part-time and full-time are treated differently',
-    body: 'Twenty hours or less per week and more than twenty hours per week are handled as different categories, with different implications during the academic year.',
+    title: 'You usually need two full-time semesters first',
+    body: 'Cornell asks for one academic year of full-time enrollment before you apply. Some graduate programs and transfer students have exceptions.',
   },
   {
-    title: 'It is employer-specific and date-specific',
-    body: 'Authorization covers one employer, one location, and one date range. Changing employer, address, or dates means going back to Cornell.',
+    title: 'During a semester, the limit is 20 hours a week',
+    body: 'Full-time CPT is for summer and winter breaks. In fall and spring it takes a leave of absence for a required internship. Twelve months or more of full-time CPT ends your OPT.',
   },
   {
-    title: 'Cornell makes the determination',
-    body: 'Bridge helps you understand and prepare. Whether you are eligible, and what you must submit, is decided by your academic adviser and Cornell’s international student services office.',
+    title: 'The course comes during or right after the work',
+    body: 'If your CPT is tied to a course, a summer internship usually goes with a course the following fall. It can’t be one you have already taken.',
+  },
+  {
+    title: 'It covers one employer and one set of dates',
+    body: 'If the employer, address or dates change, go back to International Services before you keep working.',
   },
 ];

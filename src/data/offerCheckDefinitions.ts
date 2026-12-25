@@ -6,7 +6,7 @@ export const OFFER_CHECKS: OfferCheckDefinition[] = [
     label: 'Identifiable employer document',
     askLabel: 'company letterhead',
     whyItMatters:
-      'The letter has to be recognizable as coming from the employer — letterhead, the company name, and contact details — not an informal email body.',
+      'The letter has to be recognizable as coming from the employer, with letterhead, the company name and contact details. It can’t be an informal email body.',
     howToFix:
       'Ask for the offer on company letterhead, with the employer’s full legal name and address in the header.',
     critical: true,
@@ -50,7 +50,7 @@ export const OFFER_CHECKS: OfferCheckDefinition[] = [
     label: 'Employer U.S. street address',
     askLabel: 'full U.S. street address',
     whyItMatters:
-      'Authorization is tied to a physical work location, so a full street address is required — a city or an office nickname is not enough.',
+      'Authorization is tied to a physical work location, so a full street address is required. A city or an office nickname is not enough.',
     howToFix:
       'Ask for the full street address of the site where you will work, including street number, city, state, and ZIP code.',
     critical: true,
@@ -64,6 +64,9 @@ export const OFFER_CHECKS: OfferCheckDefinition[] = [
     critical: false,
   },
 ];
+
+/** For use inside a sentence. Keeps "U.S." as it is. */
+export const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 
 export const OFFER_CHECK_BY_ID: Record<OfferCheckId, OfferCheckDefinition> = OFFER_CHECKS.reduce(
   (acc, check) => {

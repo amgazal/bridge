@@ -1,6 +1,7 @@
-import { OFFER_CHECK_BY_ID } from '../../data/offerCheckDefinitions';
+import { OFFER_CHECK_BY_ID, inSentence } from '../../data/offerCheckDefinitions';
 import type { BridgeState } from '../../types';
-import { daysUntil, formatDateLong, pluralize } from '../../utils/format';
+import { formatDateLong, pluralize } from '../../utils/format';
+import { buildConsistencyNotes } from '../../utils/offerLetterAnalyzer';
 import type {
   DashboardItem,
   NextAction,
@@ -10,6 +11,7 @@ import type {
   WorkflowEngine,
 } from '../types';
 import { CPT_STAGES } from './definition';
+import { applyByDate, timingFindings } from './timing';
 import {
   confirmationItems,
   internshipProgress,
@@ -48,6 +50,49 @@ function getNextAction(state: BridgeState): NextAction {
     };
   }
 
+  const findings = timingFindings(state);
+  const wrongStatus = findings.find((finding) => finding.id === 'status');
+  if (wrongStatus) {
+    return {
+      id: 'check-status',
+      title: 'Ask International Services which authorization fits you',
+      description: wrongStatus.detail,
+      tone: 'waiting',
+      trust: 'authority-confirms',
+      authorityId: 'cornell-iss',
+      why: 'This journey is written for F-1 students. Following it with a different status could send you to the wrong form.',
+      cta: { label: 'Check my profile', to: '/profile' },
+    };
+  }
+
+  if (state.cpt.request === 'approved') {
+    return {
+      id: 'check-i20',
+      title: 'Check your new I-20 before your first day',
+      description:
+        'Make sure the employer, address, dates and part-time or full-time setting match your offer letter. Then sign and date it.',
+      tone: 'done',
+      trust: 'student-provided',
+      authorityId: 'cornell-iss',
+      why: 'You can only work between the two dates printed on it. If you need longer, tell International Services at least two weeks before it ends.',
+      cta: { label: 'Update my status', to: '/cpt-prep#submit' },
+    };
+  }
+
+  if (state.cpt.request === 'submitted') {
+    return {
+      id: 'wait-for-review',
+      title: 'Wait for your CPT I-20 before you start work',
+      description:
+        'Your adviser confirms your eligibility, then an immigration adviser decides. Cornell says this takes about three weeks.',
+      tone: 'waiting',
+      trust: 'authority-confirms',
+      authorityId: 'cornell-iss',
+      why: 'Approval can’t be backdated, so even one day of work before it arrives is a serious problem.',
+      cta: { label: 'I have my new I-20', to: '/cpt-prep#submit' },
+    };
+  }
+
   if (state.cpt.internship.offerLetterReceived === 'no') {
     return {
       id: 'request-offer-letter',
@@ -74,6 +119,20 @@ function getNextAction(state: BridgeState): NextAction {
     };
   }
 
+  const startPassed = findings.find((finding) => finding.id === 'start-passed');
+  if (startPassed) {
+    return {
+      id: 'start-passed',
+      title: 'Ask your employer for a later start date',
+      description: startPassed.detail,
+      tone: 'action',
+      trust: 'bridge-checked',
+      authorityId: 'employer',
+      why: 'Working before your CPT I-20 arrives can end your F-1 status.',
+      cta: { label: 'Change my dates', to: '/internship' },
+    };
+  }
+
   if (!analysis) {
     return {
       id: 'check-offer-letter',
@@ -93,7 +152,7 @@ function getNextAction(state: BridgeState): NextAction {
     const rest = gaps.length - 1;
     return {
       id: `fix-offer-${gaps[0].id}`,
-      title: `Ask your employer to add the ${first.askLabel ?? first.label.toLowerCase()}`,
+      title: `Ask your employer to add the ${first.askLabel ?? inSentence(first.label)}`,
       description: `${first.howToFix}${rest > 0 ? ` There ${rest === 1 ? 'is' : 'are'} ${rest} other ${rest === 1 ? 'item' : 'items'} to raise in the same email.` : ''}`,
       tone: 'action',
       trust: 'bridge-checked',
@@ -108,7 +167,7 @@ function getNextAction(state: BridgeState): NextAction {
       id: 'review-requirements',
       title: 'Review what CPT actually requires',
       description:
-        'Six things to understand before you request anything, in plain language. About two minutes.',
+        'Seven things to know before you request anything. It takes about two minutes.',
       tone: 'action',
       trust: 'student-provided',
       why: 'Students most often lose time by misunderstanding timing and eligibility, not by filling forms wrong.',
@@ -135,33 +194,34 @@ function getNextAction(state: BridgeState): NextAction {
     };
   }
 
-  const unconfirmed = confirmationItems(state).filter((item) => !item.answered);
-  if (unconfirmed.length > 0) {
+  if (!state.cpt.placementAgreementSigned) {
     return {
-      id: 'confirm-with-authority',
-      title: `Bring ${pluralize(unconfirmed.length, 'open question')} to your adviser`,
-      description: `Starting with: ${unconfirmed[0].label}`,
-      tone: 'waiting',
-      trust: 'authority-confirms',
-      authorityId: 'adviser',
-      why: 'These are the items only Cornell can answer. Asking them together saves a round trip.',
-      cta: { label: 'See the list', to: '/dashboard' },
+      id: 'placement-agreement',
+      title: 'Get your CPT placement agreement signed',
+      description:
+        'You fill in the first section, then it needs signatures from your employer, your adviser and you. Allow time for all three.',
+      tone: 'action',
+      trust: 'student-provided',
+      authorityId: 'cornell-iss',
+      why: 'Cornell has required this form since fall 2026, and the request can’t be sent without it.',
+      cta: { label: 'See what to send', to: '/cpt-prep#submit' },
     };
   }
 
-  const days = state.cpt.internship.startDate ? daysUntil(state.cpt.internship.startDate) : null;
+  const applyBy = applyByDate(state);
+  const late = findings.some((finding) => finding.id === 'late');
   return {
     id: 'submit-to-cornell',
-    title: 'Submit your official request through Cornell',
+    title: 'Send your request in myStatus',
     description:
-      days !== null && days > 0
-        ? `Your preparation is complete. Your internship starts in ${pluralize(days, 'day')} — submit through Cornell’s official system now.`
-        : 'Your preparation is complete. Submit through Cornell’s official system and keep a copy of everything.',
-    tone: 'done',
+      applyBy && !late
+        ? `Everything is ready. Upload your offer letter and placement agreement by ${formatDateLong(applyBy)}, three business weeks before you start.`
+        : 'Everything is ready. Upload your offer letter and placement agreement today, because your start date is less than three weeks away.',
+    tone: 'action',
     trust: 'authority-confirms',
     authorityId: 'cornell-iss',
-    why: 'Bridge does not submit anything. The official request has to go through Cornell directly.',
-    cta: { label: 'Review your summary', to: '/dashboard' },
+    why: 'Bridge never sends anything for you. The official request goes through Cornell’s own system.',
+    cta: { label: 'See what to send', to: '/cpt-prep#submit' },
   };
 }
 
@@ -172,6 +232,9 @@ function buildPathway(state: BridgeState): PathwayStage[] {
   const worksheet = worksheetProgress(state.cpt.worksheet);
   const analysis = state.cpt.offerLetter.analysis;
   const { offerLetterReceived, role, employer, startDate } = state.cpt.internship;
+  const { request, placementAgreementSigned } = state.cpt;
+  const sent = request !== 'preparing';
+  const approved = request === 'approved';
 
   const outcomes: Record<string, StageOutcome> = {};
 
@@ -202,7 +265,7 @@ function buildPathway(state: BridgeState): PathwayStage[] {
     ? { status: 'complete', detail: 'You have read through what CPT requires.' }
     : {
         status: 'upcoming',
-        detail: 'Six things to understand before you request anything. Takes about two minutes.',
+        detail: 'Seven things to know before you request anything. It takes about two minutes.',
         action: { label: 'Review requirements', to: '/pathway#understand' },
       };
 
@@ -216,26 +279,30 @@ function buildPathway(state: BridgeState): PathwayStage[] {
   } else if (analysis.missingCount > 0 || analysis.unclearCount > 0) {
     const gaps = analysis.checks
       .filter((check) => check.status !== 'present')
-      .map((check) => OFFER_CHECK_BY_ID[check.id].label.toLowerCase());
+      .map((check) => inSentence(OFFER_CHECK_BY_ID[check.id].label));
     outcomes['check-offer-letter'] = {
       status: 'needs-attention',
-      detail: `${analysis.score}% ready — ${gaps.join(', ')} still ${gaps.length === 1 ? 'needs' : 'need'} attention.`,
+      detail: `${analysis.score}% ready. Still to fix: ${gaps.join(', ')}.`,
       action: { label: 'See what to fix', to: '/offer-letter' },
     };
   } else {
     outcomes['check-offer-letter'] = {
       status: 'complete',
-      detail: `${analysis.score}% ready — every item found.`,
+      detail: `${analysis.score}% ready, with every item found.`,
       action: { label: 'Review result', to: '/offer-letter' },
     };
   }
 
   /* 4 — Prepare university request */
-  outcomes['prepare-request'] = worksheet.isComplete
+  outcomes['prepare-request'] = sent
+    ? { status: 'complete', detail: 'You told Bridge you have sent your request.' }
+    : worksheet.isComplete
     ? {
-        status: 'complete',
-        detail: 'Your preparation worksheet is filled in and ready to bring to Cornell.',
-        action: { label: 'Review answers', to: '/cpt-prep' },
+        status: placementAgreementSigned ? 'complete' : 'current',
+        detail: placementAgreementSigned
+          ? 'Your answers and placement agreement are ready to send.'
+          : 'Your answers are ready. The placement agreement still needs its signatures.',
+        action: { label: 'See what to send', to: '/cpt-prep#submit' },
       }
     : {
         status: worksheet.completed > 0 ? 'current' : 'upcoming',
@@ -243,33 +310,37 @@ function buildPathway(state: BridgeState): PathwayStage[] {
         action: { label: 'Open worksheet', to: '/cpt-prep' },
       };
 
-  /* 5–7 — Cornell's stages. Bridge never marks these complete. */
-  const readyToSubmit =
-    worksheet.isComplete && internship.isComplete && analysis !== null && analysis.missingCount === 0;
+  /* 5 to 7: Cornell's stages. They only complete when the student says so. */
+  const reported = 'You told Bridge this is done.';
+  outcomes['academic-review'] = approved
+    ? { status: 'complete', detail: reported }
+    : {
+        status: 'upcoming',
+        detail: sent
+          ? 'Your request is with your adviser.'
+          : 'Starts when you send your request in myStatus.',
+      };
+  outcomes['iss-review'] = approved
+    ? { status: 'complete', detail: reported }
+    : {
+        status: 'upcoming',
+        detail: 'An immigration adviser makes the decision. Cornell says to allow about three weeks in total.',
+      };
+  outcomes['authorization'] = approved
+    ? { status: 'complete', detail: 'You told Bridge you have your new I-20.' }
+    : {
+        status: 'upcoming',
+        detail: 'If you’re approved, check the employer and dates, then sign and date it.',
+      };
 
-  outcomes['academic-review'] = {
-    status: 'upcoming',
-    detail: readyToSubmit
-      ? 'You are prepared for this conversation. Your adviser decides the outcome.'
-      : 'Happens after you submit your request through Cornell.',
-  };
-  outcomes['iss-review'] = {
-    status: 'upcoming',
-    detail:
-      'Cornell’s international student services office reviews and decides. Bridge has no role here.',
-  };
-  outcomes['authorization'] = {
-    status: 'upcoming',
-    detail:
-      'Cornell issues an updated I-20 if your request is approved. Check the employer and dates on it carefully.',
-  };
-
-  /* 8 — Begin internship */
+  /* 8: Begin internship */
   outcomes['begin-internship'] = {
     status: 'upcoming',
-    detail: startDate
-      ? `Your offer says ${formatDateLong(startDate)}. You cannot begin employment until the authorization and authorized start date are in place.`
-      : 'You cannot begin employment until the authorization and authorized start date are in place.',
+    detail: approved
+      ? 'You can work from the first date on your I-20 to the last, and not a day outside it.'
+      : startDate
+        ? `Your offer says ${formatDateLong(startDate)}. You can’t start until your CPT I-20 has arrived.`
+        : 'You can’t start until your CPT I-20 has arrived.',
   };
 
   const stages: PathwayStage[] = CPT_STAGES.map((definition) => ({
@@ -295,9 +366,12 @@ function stageForAction(actionId: string): string {
     'check-offer-letter': 'check-offer-letter',
     'review-requirements': 'review-requirements',
     'continue-worksheet': 'prepare-request',
-    // Preparation is done; the student is now in the adviser conversation.
-    'confirm-with-authority': 'academic-review',
-    'submit-to-cornell': 'academic-review',
+    'check-status': 'review-requirements',
+    'start-passed': 'offer-received',
+    'placement-agreement': 'prepare-request',
+    'submit-to-cornell': 'prepare-request',
+    'wait-for-review': 'academic-review',
+    'check-i20': 'begin-internship',
   };
 
   return map[actionId] ?? 'offer-received';
@@ -318,17 +392,24 @@ function markCurrent(stages: PathwayStage[], currentId: string): PathwayStage[] 
 
 function progress(state: BridgeState): ProgressReading {
   const stages = buildPathway(state);
-  const preparable = stages.filter((stage) => !stage.requiresAuthorityDecision).length;
-  const done = stages.filter((stage) => stage.status === 'complete').length;
+  // Only the student's own stages: Cornell's decisions are not their progress.
+  const own = stages.filter((stage) => !stage.requiresAuthorityDecision);
+  const done = own.filter((stage) => stage.status === 'complete').length;
   return {
     completed: done,
-    total: preparable,
-    label: `${done} of ${preparable} stages you control`,
+    total: own.length,
+    label: `${done} of ${own.length} steps you control`,
   };
 }
 
 function blockers(state: BridgeState): DashboardItem[] {
-  const items: DashboardItem[] = [];
+  const items: DashboardItem[] = timingFindings(state).map(({ label, detail, authorityId }) => ({
+    label,
+    detail,
+    authorityId,
+  }));
+  if (state.cpt.request !== 'preparing') return items;
+
   const internship = internshipProgress(state);
   const analysis = state.cpt.offerLetter.analysis;
 
@@ -347,11 +428,17 @@ function blockers(state: BridgeState): DashboardItem[] {
     });
   }
 
+  if (analysis && !state.cpt.offerLetter.usedDemoLetter) {
+    for (const note of buildConsistencyNotes(state.cpt.offerLetter.text, state.cpt.internship)) {
+      items.push({ label: 'Your letter and your details don’t match', detail: note });
+    }
+  }
+
   for (const check of analysis?.checks ?? []) {
     if (check.status === 'present') continue;
     const definition = OFFER_CHECK_BY_ID[check.id];
     items.push({
-      label: `Offer letter: ${definition.label.toLowerCase()} ${check.status}`,
+      label: `Offer letter: ${inSentence(definition.label)} ${check.status}`,
       detail: definition.howToFix,
       authorityId: 'employer',
     });
@@ -366,12 +453,9 @@ function checked(state: BridgeState): DashboardItem[] {
 
   if (analysis) {
     items.push({
-      label: `Offer letter — ${analysis.presentCount} of ${analysis.checks.length} details found`,
+      label: `Offer letter: ${analysis.presentCount} of ${analysis.checks.length} details found`,
       detail: `Bridge read your letter and scored it ${analysis.score}% ready. This is a completeness check, not an eligibility decision.`,
     });
-    for (const note of analysis.consistencyNotes) {
-      items.push({ label: 'Mismatch with what you entered', detail: note });
-    }
   }
 
   const internship = internshipProgress(state);

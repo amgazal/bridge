@@ -11,20 +11,9 @@ import type { BridgeState } from '../types';
 
 /* --------------------------------- Catalog -------------------------------- */
 
-export type WorkflowId =
-  | 'cpt'
-  | 'campus-job'
-  | 'opt'
-  | 'graduation'
-  | 'travel'
-  | 'document-update'
-  | 'taxes-first-time'
-  | 'tax-document'
-  | 'enrollment-change'
-  | 'leave-of-absence'
-  | 'university-process';
+export type WorkflowId = 'cpt' | 'campus-job' | 'opt';
 
-export type WorkflowCategoryId = 'work-career' | 'travel-status' | 'money-taxes' | 'college-life';
+export type WorkflowCategoryId = 'work-career';
 
 export interface WorkflowCategory {
   id: WorkflowCategoryId;
@@ -33,11 +22,10 @@ export interface WorkflowCategory {
 }
 
 /**
- * `available` — fully built and interactive.
- * `preview`   — the pathway and trust model are real; the tooling is not built.
- * `coming-soon` — catalogued only.
+ * `available`: Bridge tracks where the student is and picks the next action.
+ * `guide`: the steps, a calculator and the official links, with no tracking.
  */
-export type AvailabilityStatus = 'available' | 'preview' | 'coming-soon';
+export type AvailabilityStatus = 'available' | 'guide';
 
 /* ------------------------------- Trust model ------------------------------ */
 
@@ -58,7 +46,7 @@ export type AuthorityKind =
 
 export interface Authority {
   id: string;
-  /** Full name, e.g. "Cornell Office of Global Learning — International Services". */
+  /** Full name, e.g. "Cornell International Services". */
   label: string;
   /** Badge-length name, e.g. "Cornell". */
   shortLabel: string;
@@ -159,8 +147,7 @@ export interface DashboardItem {
 }
 
 /**
- * The interactive half of a workflow. Only fully-built journeys implement one;
- * preview journeys ship a static `preview` instead.
+ * The interactive half of a workflow. Guides do not have one.
  */
 export interface WorkflowEngine {
   buildPathway(state: BridgeState): PathwayStage[];
@@ -185,8 +172,8 @@ export interface WorkflowDefinition {
   /** Where opening this journey takes the student. */
   entryRoute: string;
   tagline?: string;
-  /** Shown on preview journeys to set expectations honestly. */
-  previewNote?: string;
+  /** Shown on guides, so nobody expects tracking they will not get. */
+  guideNote?: string;
   stages: WorkflowStage[];
   authorities: Authority[];
   requirements: Requirement[];
@@ -198,11 +185,7 @@ export interface WorkflowDefinition {
     points: UnderstandPoint[];
   };
   engine?: WorkflowEngine;
-  /** Static pathway and next action for preview journeys. */
-  preview?: {
-    stages: PathwayStage[];
-    nextAction: NextAction;
-  };
+
 }
 
 /* --------------------------------- Helpers -------------------------------- */
@@ -221,23 +204,20 @@ export const TRUST_MEANING: Record<TrustLevel, string> = {
     'Only a university, adviser, employer, government agency, or other official decision-maker can settle this.',
 };
 
-/** Resolves the stages to render, whether the workflow is live or a preview. */
+/** The stages of a tracked journey. A guide has none. */
 export function resolveStages(
   workflow: WorkflowDefinition,
   state: BridgeState,
 ): PathwayStage[] {
-  if (workflow.engine) return workflow.engine.buildPathway(state);
-  if (workflow.preview) return workflow.preview.stages;
-  return [];
+  return workflow.engine?.buildPathway(state) ?? [];
 }
 
-/** Resolves the next action, whether the workflow is live or a preview. */
+/** The one next action of a tracked journey. */
 export function resolveNextAction(
   workflow: WorkflowDefinition,
   state: BridgeState,
 ): NextAction | null {
-  if (workflow.engine) return workflow.engine.getNextAction(state);
-  return workflow.preview?.nextAction ?? null;
+  return workflow.engine?.getNextAction(state) ?? null;
 }
 
 export function findAuthority(

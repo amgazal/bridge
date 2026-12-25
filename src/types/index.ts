@@ -187,6 +187,10 @@ export interface CptWorkflowState {
   offerLetter: OfferLetterState;
   worksheet: GuidedAnswers;
   reviewedRequirements: boolean;
+  /** The CPT placement agreement is signed by the employer, adviser and student. */
+  placementAgreementSigned: boolean;
+  /** Where the official request stands, as the student reports it. */
+  request: 'preparing' | 'submitted' | 'approved';
   /** Question ids the student flagged to raise with an adviser. */
   flaggedForAdviser: string[];
 }

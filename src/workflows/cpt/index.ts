@@ -27,7 +27,7 @@ export const cptWorkflow: WorkflowDefinition = {
   understand: {
     title: 'What CPT actually requires',
     description:
-      'Six things students most often learn too late. Read these before you request anything.',
+      'Seven things students often find out too late. It takes about two minutes.',
     points: CPT_UNDERSTAND_POINTS,
   },
   engine: cptEngine,
