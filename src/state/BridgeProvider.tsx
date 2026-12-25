@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DEMO_STATE } from '../data/demoScenario';
-import type { BridgeState, InternshipInfo, OfferLetterAnalysis, StudentProfile } from '../types';
-import { readStorage, writeStorage } from '../utils/storage';
+import { buildDemoState } from '../data/demoScenario';
+import type {
+  BridgeState,
+  CptWorkflowState,
+  InternshipInfo,
+  OfferLetterAnalysis,
+  StudentProfile,
+} from '../types';
+import { clearStorage, readStorage, writeStorage } from '../utils/storage';
 import type { WorkflowId } from '../workflows/types';
 import { BridgeContext, type BridgeContextValue } from './BridgeContext';
 import { INITIAL_STATE, hydrate } from './initialState';
@@ -11,6 +17,9 @@ const STORAGE_KEY = 'state';
 
 /** Earlier builds keyed storage by version. Read them once so data survives. */
 const LEGACY_KEYS = ['state.v2'];
+
+/** A student's own work, set aside while they look at the demo. */
+const BEFORE_DEMO_KEY = 'before-demo';
 
 function readPersisted(): unknown {
   const current = readStorage<unknown>(STORAGE_KEY, null);
@@ -25,6 +34,8 @@ function readPersisted(): unknown {
 export function BridgeProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<BridgeState>(() => hydrate(readPersisted()));
 
+  const [saveFailed, setSaveFailed] = useState(false);
+
   // Skip the write on mount so a fresh visit does not immediately create a key.
   const isFirstRender = useRef(true);
   useEffect(() => {
@@ -32,7 +43,7 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
       isFirstRender.current = false;
       return;
     }
-    writeStorage(STORAGE_KEY, state);
+    setSaveFailed(!writeStorage(STORAGE_KEY, state));
   }, [state]);
 
   const setActiveWorkflow = useCallback((workflow: WorkflowId) => {
@@ -101,14 +112,29 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, cpt: { ...prev.cpt, reviewedRequirements: reviewed } }));
   }, []);
 
-  const startDemo = useCallback(() => {
-    setState(DEMO_STATE);
-    writeStorage(STORAGE_KEY, DEMO_STATE);
+  const setPlacementAgreementSigned = useCallback((signed: boolean) => {
+    setState((prev) => ({ ...prev, cpt: { ...prev.cpt, placementAgreementSigned: signed } }));
   }, []);
 
+  const setRequest = useCallback((request: CptWorkflowState['request']) => {
+    setState((prev) => ({ ...prev, cpt: { ...prev.cpt, request } }));
+  }, []);
+
+  const startDemo = useCallback(() => {
+    if (!state.demoMode) writeStorage(BEFORE_DEMO_KEY, state);
+    setState(buildDemoState());
+  }, [state]);
+
+  const exitDemo = useCallback(() => {
+    const previous = readStorage<unknown>(BEFORE_DEMO_KEY, null);
+    clearStorage(BEFORE_DEMO_KEY);
+    setState(hydrate(previous));
+  }, []);
+
+  /** Removes everything Bridge has ever written to this browser. */
   const resetAll = useCallback(() => {
+    for (const key of [STORAGE_KEY, BEFORE_DEMO_KEY, ...LEGACY_KEYS]) clearStorage(key);
     setState(INITIAL_STATE);
-    writeStorage(STORAGE_KEY, INITIAL_STATE);
   }, []);
 
   const value = useMemo<BridgeContextValue>(
@@ -122,7 +148,11 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
       setWorksheetAnswer,
       toggleAdviserFlag,
       setReviewedRequirements,
+      setPlacementAgreementSigned,
+      setRequest,
+      saveFailed,
       startDemo,
+      exitDemo,
       resetAll,
     }),
     [
@@ -135,7 +165,11 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
       setWorksheetAnswer,
       toggleAdviserFlag,
       setReviewedRequirements,
+      setPlacementAgreementSigned,
+      setRequest,
+      saveFailed,
       startDemo,
+      exitDemo,
       resetAll,
     ],
   );

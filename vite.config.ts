@@ -1,4 +1,6 @@
-import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite';
+import { readFileSync } from 'node:fs';
+import { loadEnv, type Plugin, type ViteDevServer } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 const FUNCTION_PATH = '/api/analyze-offer-letter';
@@ -64,6 +66,12 @@ function devFunctionsPlugin(): Plugin {
   };
 }
 
+/** The live site's security policy, so a preview behaves like production. */
+function livePolicy(): string {
+  const config = readFileSync(new URL('./netlify.toml', import.meta.url), 'utf8');
+  return /Content-Security-Policy = "(.+)"/.exec(config)?.[1] ?? '';
+}
+
 export default defineConfig(({ mode }) => {
   // Load .env into process.env for the dev function only. Nothing here is
   // passed to `define`, so no secret can reach the client bundle.
@@ -72,5 +80,9 @@ export default defineConfig(({ mode }) => {
     if (env[key] && !process.env[key]) process.env[key] = env[key];
   }
 
-  return { plugins: [react(), devFunctionsPlugin()] };
+  return {
+    plugins: [react(), devFunctionsPlugin()],
+    preview: { headers: { 'Content-Security-Policy': livePolicy() } },
+    test: { include: ['tests/**/*.test.ts'] },
+  };
 });

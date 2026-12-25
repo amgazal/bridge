@@ -5,13 +5,13 @@
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
+  min-height: 44px;
   padding: 0.625rem 1.125rem;
   border-radius: var(--r-md);
   border: 1px solid transparent;
   background: transparent;
   font-size: var(--t-body);
-  font-weight: 550;
-  letter-spacing: -0.006em;
+  font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
   text-decoration: none;
@@ -63,7 +63,7 @@
 }
 
 .btn--sm {
-  padding: 0.375rem 0.75rem;
+  padding: 0.375rem 0.875rem;
   font-size: var(--t-small);
 }
 
@@ -155,7 +155,6 @@
   border: 1px solid;
   font-size: var(--t-micro);
   font-weight: 600;
-  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
@@ -212,7 +211,7 @@
 
 .field__optional {
   font-weight: 400;
-  color: var(--c-ink-faint);
+  color: var(--c-ink-muted);
   font-size: var(--t-micro);
 }
 
@@ -224,6 +223,7 @@
 
 .field__control {
   width: 100%;
+  min-height: 46px;
   padding: 0.5625rem 0.75rem;
   background: var(--c-surface);
   border: 1px solid var(--c-border-strong);
@@ -236,17 +236,17 @@
 }
 
 .field__control::placeholder {
-  color: var(--c-ink-faint);
+  color: var(--c-ink-muted);
 }
 
 .field__control:hover:not(:disabled) {
-  border-color: #b9b4aa;
+  border-color: var(--c-ink-muted);
 }
 
 .field__control:focus {
   outline: none;
   border-color: var(--c-focus);
-  box-shadow: 0 0 0 3px rgba(47, 111, 208, 0.16);
+  box-shadow: 0 0 0 3px rgba(31, 58, 95, 0.25);
 }
 
 .field__control:disabled {
@@ -262,7 +262,7 @@ textarea.field__control {
 
 select.field__control {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%2363656b' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%23474e56' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   padding-right: 2rem;
@@ -319,7 +319,7 @@ select.field__control {
 }
 
 .radio:hover {
-  border-color: #b9b4aa;
+  border-color: var(--c-ink-muted);
 }
 
 .radio:has(input:checked) {
@@ -455,8 +455,7 @@ select.field__control {
   display: grid;
   place-items: center;
   font-size: 1.25rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-weight: 700;
 }
 
 /* ------------------------------ Empty state ------------------------------ */
@@ -506,9 +505,9 @@ select.field__control {
   place-items: center;
   border: 1px solid var(--c-border-strong);
   background: var(--c-surface);
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--c-ink-faint);
+  color: var(--c-ink-muted);
   flex: none;
 }
 
@@ -564,6 +563,6 @@ select.field__control {
 }
 
 .data-list__value {
-  font-weight: 550;
+  font-weight: 600;
   text-align: right;
 }

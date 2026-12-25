@@ -7,6 +7,7 @@ import type {
   OfferLetterAnalysis,
   ReadinessBand,
 } from '../types';
+import { findDates } from './dates';
 import { formatDateLong, parseIsoDate, truncate } from './format';
 
 /**
@@ -100,7 +101,8 @@ function findDateNear(text: string, keywords: RegExp, radius = 140): Located | n
   while ((match = keyword.exec(text)) !== null) {
     const slice = text.slice(match.index, match.index + radius);
     const date = DATE_PATTERN.exec(slice);
-    if (date) {
+    const lead = text.slice(Math.max(0, match.index - 60), match.index);
+    if (date && !REPLY_DEADLINE.test(lead)) {
       return { value: date[0], index: match.index + date.index };
     }
   }
@@ -118,6 +120,16 @@ function hasVagueNear(text: string, keywords: RegExp, radius = 140): string | nu
   return null;
 }
 
+/** "June 8, 2026 to August 14, 2026", with any dash or joining word. */
+const DATE_RANGE = new RegExp(
+  `(${DATE_PATTERN.source})\\s*(?:to|through|thru|until|till|and|-|–|—)\\s*(${DATE_PATTERN.source})`,
+  'i',
+);
+
+/** Deadlines for answering an offer look like end dates but are not. */
+const REPLY_DEADLINE =
+  /\b(?:offer|letter|valid|open|expires?|accept\w*|respond|reply|return|sign\w*|deadline)\b[^.\n]{0,60}$/i;
+
 /* --------------------------------- Rules -------------------------------- */
 
 const startDateRule: Rule = (text) => {
@@ -131,8 +143,8 @@ const startDateRule: Rule = (text) => {
     };
   }
 
-  const range = /\bfrom\s+([^,\n]{4,30})\s+(?:to|through|until|–|-)\s+([^,\n.]{4,30})/i.exec(text);
-  if (range && DATE_PATTERN.test(range[1])) {
+  const range = DATE_RANGE.exec(text);
+  if (range) {
     return {
       status: 'present',
       evidence: truncate(range[0], 180),
@@ -172,8 +184,8 @@ const endDateRule: Rule = (text) => {
     };
   }
 
-  const range = /\bfrom\s+([^,\n]{4,30})\s+(?:to|through|until|–|-)\s+([^,\n.]{4,30})/i.exec(text);
-  if (range && DATE_PATTERN.test(range[2])) {
+  const range = DATE_RANGE.exec(text);
+  if (range) {
     return {
       status: 'present',
       evidence: truncate(range[0], 180),
@@ -202,9 +214,13 @@ const endDateRule: Rule = (text) => {
   return { status: 'missing', evidence: null, note: 'No end date appears in this letter.' };
 };
 
+/** "40 hours per week", "20-25 hours a week", "40 hours weekly", "40-hour week". */
+const HOURS_PER_WEEK =
+  /\b(\d{1,2})(?:\s*(?:-|–|to)\s*(\d{1,2}))?[\s-]*(?:hours?|hrs?\.?)[\s-]*(?:(?:per|a|each|\/)\s*(?:week|wk)|weekly|week)\b/i;
+
 const hoursRule: Rule = (text) => {
   const numeric =
-    /\b(\d{1,2})\s*(?:-|–|to)?\s*(\d{1,2})?\s*hours?\s*(?:per|a|each|\/)\s*week\b/i.exec(text) ??
+    HOURS_PER_WEEK.exec(text) ??
     /\b(?:approximately\s+)?(\d{1,2})\s*hrs?\.?\s*(?:per|a|\/)\s*(?:week|wk)\b/i.exec(text) ??
     /\bweekly\s+(?:commitment|schedule)\s*(?:of|:)?\s*(\d{1,2})\s*hours?\b/i.exec(text);
 
@@ -216,7 +232,7 @@ const hoursRule: Rule = (text) => {
     };
   }
 
-  const descriptive = /\b(?:full[- ]time|part[- ]time|40[- ]hour week)\b/i.exec(text);
+  const descriptive = /\b(?:full[- ]time|part[- ]time)\b/i.exec(text);
   if (descriptive) {
     return {
       status: 'unclear',
@@ -381,7 +397,7 @@ const employerDocumentRule: Rule = (text) => {
     return {
       status: 'unclear',
       evidence: null,
-      note: 'A company name appears in the text, but not as a header — this may be an email body rather than a letter on letterhead.',
+      note: 'A company name appears in the text, but not as a header. This may be an email body rather than a letter on letterhead.',
     };
   }
 
@@ -406,7 +422,8 @@ const RULES: Record<OfferCheckId, Rule> = {
 
 export function buildConsistencyNotes(text: string, internship: InternshipInfo): string[] {
   const notes: string[] = [];
-  const haystack = text.toLowerCase();
+  const haystack = text.toLowerCase().replace(/\s+/g, ' ');
+  const datesInLetter = findDates(text);
 
   if (internship.employer.trim()) {
     const employer = internship.employer.trim().toLowerCase();
@@ -417,7 +434,7 @@ export function buildConsistencyNotes(text: string, internship: InternshipInfo):
     }
   }
 
-  const hoursMatch = /\b(\d{1,2})\s*(?:-|–|to)?\s*(\d{1,2})?\s*hours?\s*(?:per|a|each|\/)\s*week\b/i.exec(text);
+  const hoursMatch = HOURS_PER_WEEK.exec(text);
   const enteredHours = Number(internship.hoursPerWeek);
   if (hoursMatch && internship.hoursPerWeek && !Number.isNaN(enteredHours)) {
     const letterHours = Number(hoursMatch[2] ?? hoursMatch[1]);
@@ -435,8 +452,7 @@ export function buildConsistencyNotes(text: string, internship: InternshipInfo):
     const iso = internship[field];
     if (!iso || !parseIsoDate(iso)) continue;
     const long = formatDateLong(iso);
-    const [monthDay] = long.split(',');
-    if (monthDay && !haystack.includes(monthDay.toLowerCase())) {
+    if (!datesInLetter.includes(iso)) {
       notes.push(
         `You entered ${long} as your ${label}, and that date does not appear in this letter. Double-check which one is right.`,
       );

@@ -1,5 +1,6 @@
 import type { BridgeState, GuidedAnswers, ProgressSummary } from '../../types';
 import { validateInternship, validateProfile } from '../../utils/validation';
+import { applyByDate } from './timing';
 import { CPT_REQUIRED_QUESTION_IDS, CPT_WORKSHEET_QUESTIONS } from './worksheet';
 
 const PROFILE_LABELS: Record<string, string> = {
@@ -80,7 +81,7 @@ export function confirmationItems(state: BridgeState): {
     let reason =
       question.guidance.authorityConfirmation ?? 'You flagged this to raise with Cornell.';
     if (flagged) reason = 'You flagged this to raise with your adviser.';
-    else if (unsure) reason = 'You answered “not sure” — Cornell can confirm this from your record.';
+    else if (unsure) reason = 'You answered “not sure”. Cornell can confirm this from your record.';
     else if (!answer) reason = 'Not answered yet. Cornell confirms this item.';
 
     return { id: question.id, label: question.label, reason, answered: Boolean(answer) };
@@ -90,6 +91,9 @@ export function confirmationItems(state: BridgeState): {
 /** Every date the student supplied, surfaced in one place. */
 export function suppliedDates(state: BridgeState): { label: string; value: string }[] {
   const dates: { label: string; value: string }[] = [];
+  const applyBy = applyByDate(state);
+  if (applyBy && state.cpt.request === 'preparing')
+    dates.push({ label: 'Send your request by', value: applyBy });
   if (state.cpt.internship.startDate)
     dates.push({ label: 'Internship start', value: state.cpt.internship.startDate });
   if (state.cpt.internship.endDate)

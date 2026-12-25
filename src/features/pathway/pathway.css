@@ -42,9 +42,7 @@
   align-items: center;
   gap: var(--s-2);
   font-size: var(--t-micro);
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 700;
   color: var(--c-brand);
 }
 
@@ -58,7 +56,6 @@
 .next-action__title {
   font-size: 1.1875rem;
   font-weight: 600;
-  letter-spacing: -0.018em;
   margin-bottom: var(--s-2);
   max-width: 40ch;
 }
@@ -187,9 +184,9 @@
   place-items: center;
   border: 1.5px solid var(--c-border-strong);
   background: var(--c-surface);
-  color: var(--c-ink-faint);
+  color: var(--c-ink-muted);
   font-size: var(--t-micro);
-  font-weight: 650;
+  font-weight: 700;
   position: relative;
   z-index: 1;
   flex: none;
@@ -315,7 +312,6 @@
 .requirement__title {
   font-size: var(--t-body);
   font-weight: 600;
-  letter-spacing: -0.01em;
   margin-bottom: var(--s-2);
   display: flex;
   gap: var(--s-3);
@@ -323,9 +319,9 @@
 }
 
 .requirement__number {
-  color: var(--c-ink-faint);
+  color: var(--c-ink-muted);
   font-size: var(--t-micro);
-  font-weight: 650;
+  font-weight: 700;
   flex: none;
 }
 
@@ -360,7 +356,7 @@
   .stage__marker {
     width: 24px;
     height: 24px;
-    font-size: 0.625rem;
+    font-size: 0.8125rem;
   }
   .stage:not(:last-child)::before {
     left: 11px;

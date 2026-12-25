@@ -16,14 +16,14 @@ function SourceBadge({ analysis }: { analysis: OfferLetterAnalysis }) {
     return (
       <span className="analysis-source analysis-source--ai">
         <SparkIcon size={12} />
-        Analyzed with Claude
+        Read by Claude
       </span>
     );
   }
   return (
     <span className="analysis-source">
       <InfoIcon size={12} />
-      Basic local analysis
+      Checked in your browser
     </span>
   );
 }
@@ -46,8 +46,8 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
           <p className="readiness__summary">{analysis.summary ?? BAND_SUMMARY[analysis.band]}</p>
           {analysis.fallbackReason ? (
             <p className="readiness__fallback">
-              {analysis.fallbackReason} Bridge used its built-in rule-based checker instead — the
-              seven checks below still ran.
+              {analysis.fallbackReason} Bridge checked your letter with its own rules instead, which can
+              miss unusual wording.
             </p>
           ) : null}
           <div className="readiness__counts">
@@ -70,7 +70,7 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
 
       {analysis.nextAction ? (
         <div className="strongest-action">
-          <p className="strongest-action__label">Strongest next action</p>
+          <p className="strongest-action__label">Do this first</p>
           <p className="strongest-action__text">{analysis.nextAction}</p>
         </div>
       ) : null}
@@ -79,7 +79,7 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
         <div className="consistency">
           <p className="consistency__title">
             <AlertIcon size={14} />
-            This document does not match what you entered
+            Your letter and your details don’t match
           </p>
           <ul className="consistency__list">
             {analysis.consistencyNotes.map((note) => (
@@ -98,7 +98,7 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
           return (
             <article className="check" data-status={result.status} key={definition.id}>
               <header className="check__head">
-                <h3 className="check__label">{definition.label}</h3>
+                <h2 className="check__label">{definition.label}</h2>
                 <CheckStatusBadge status={result.status} />
               </header>
 

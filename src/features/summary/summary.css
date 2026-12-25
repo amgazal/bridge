@@ -1,0 +1,51 @@
+.summary section + section {
+  margin-top: var(--s-6);
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--c-border);
+}
+.summary__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4) var(--s-5);
+  margin-top: var(--s-4);
+}
+.summary__answers {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+.summary dt {
+  color: var(--c-ink-muted);
+  font-size: var(--t-small);
+}
+.summary dd {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.summary__asks {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding-left: var(--s-5);
+  list-style: disc;
+}
+@media (max-width: 720px) {
+  .summary__facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .summary__facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .summary__answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .summary .page-header__intro {
+    display: none;
+  }
+  .summary section + section {
+    margin-top: var(--s-4);
+    padding-top: var(--s-4);
+  }
+}

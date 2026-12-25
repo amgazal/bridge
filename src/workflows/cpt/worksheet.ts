@@ -29,7 +29,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
         prefillSource: 'your internship description',
         guidance: {
           whatItMeans:
-            'A written explanation of why this specific job belongs to your specific field of study — not why it is a good opportunity in general.',
+            'A written explanation of why this specific job belongs to your specific field of study, not why it is a good opportunity in general.',
           whyNeeded:
             'CPT is training that is integral to your curriculum. Your adviser has to be able to see the link between the duties in your offer letter and the subject you study.',
           whereToFind:
@@ -47,7 +47,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
         required: true,
         necessity: 'core',
         needsAuthorityConfirmation: true,
-        placeholder: 'Example: INFO 4998 — Practical Experience, or "not sure yet"',
+        placeholder: 'Example: the course number your department uses, or "not sure yet"',
         guidance: {
           whatItMeans:
             'The named course, credit, or program requirement that makes the internship part of your curriculum rather than a job on the side.',
@@ -56,7 +56,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
           whereToFind:
             'Your program handbook, degree requirements page, or your department’s student services coordinator.',
           authorityConfirmation:
-            'Your department confirms which course or requirement applies to you — do not guess on the official form.',
+            'Your department confirms which course or requirement applies to you, so don’t guess on the official form.',
         },
       },
       {
@@ -79,7 +79,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
           whereToFind:
             'Your program handbook, or ask your department how students in your major usually register summer internships.',
           authorityConfirmation:
-            '"Not sure yet" is a perfectly good answer here — flag it and bring it to your adviser.',
+            '"Not sure yet" is a perfectly good answer here. Flag it and bring it to your adviser.',
         },
       },
     ],
@@ -104,7 +104,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
           whatItMeans:
             'The number of academic terms you have finished while enrolled full time in your current program.',
           whyNeeded:
-            'F-1 students are generally expected to have completed a period of full-time enrollment before CPT. Programs differ, and some graduate programs are treated differently.',
+            'Cornell asks for two full-time semesters before you apply. Some graduate programs and transfer students have exceptions.',
           whereToFind:
             'Your transcript or student record. Count terms you completed, not terms you registered for.',
           authorityConfirmation:
@@ -120,8 +120,8 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
         necessity: 'core',
         needsAuthorityConfirmation: false,
         options: [
-          { value: 'part-time', label: 'Part time — 20 hrs/week or less' },
-          { value: 'full-time', label: 'Full time — more than 20 hrs/week' },
+          { value: 'part-time', label: 'Part time, 20 hours a week or less' },
+          { value: 'full-time', label: 'Full time, more than 20 hours a week' },
         ],
         prefill: ({ internship }) => {
           const hours = Number(internship.hoursPerWeek);
@@ -133,7 +133,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
           whatItMeans:
             'The category your training falls into, based purely on the hours in your offer letter.',
           whyNeeded:
-            'The two categories are handled differently, particularly during the academic year when full-time work conflicts with full-course-of-study expectations.',
+            'While classes are in session, CPT is limited to 20 hours a week. Full time is for summer and winter breaks, or an approved leave of absence.',
           whereToFind: 'The hours per week stated in your offer letter.',
           authorityConfirmation: null,
         },
@@ -148,7 +148,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
         needsAuthorityConfirmation: false,
         prefill: ({ internship }) => {
           if (!internship.startDate || !internship.endDate) return null;
-          return `${formatDateLong(internship.startDate)} — ${formatDateLong(internship.endDate)}`;
+          return `${formatDateLong(internship.startDate)} to ${formatDateLong(internship.endDate)}`;
         },
         prefillSource: 'your internship dates',
         guidance: {
@@ -170,18 +170,18 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
         needsAuthorityConfirmation: true,
         options: [
           { value: 'no', label: 'No, this would be my first' },
-          { value: 'yes-part-time', label: 'Yes — part time' },
-          { value: 'yes-full-time', label: 'Yes — full time' },
+          { value: 'yes-part-time', label: 'Yes, part time' },
+          { value: 'yes-full-time', label: 'Yes, full time' },
           { value: 'not-sure', label: 'Not sure' },
         ],
         guidance: {
           whatItMeans: 'Whether you have previously been authorized for CPT at any U.S. school.',
           whyNeeded:
-            'Prior full-time CPT can interact with other training options later in your studies, so your record matters before a new request.',
+            'Full-time CPT adds up. Twelve months or more of it means you can’t use OPT after you graduate.',
           whereToFind:
             'Your previous I-20s, or your international student office’s record of your case.',
           authorityConfirmation:
-            'Cornell can see your authorization history — ask them rather than guessing if you are unsure.',
+            'Cornell can see your authorization history, so ask them rather than guessing if you are unsure.',
         },
       },
     ],
@@ -202,7 +202,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
         prefillSource: 'your internship information',
         guidance: {
           whatItMeans:
-            'The legal entity making the offer — which is sometimes different from the brand name you know.',
+            'The legal entity making the offer, which is sometimes different from the brand name you know.',
           whyNeeded:
             'Authorization names one employer. A mismatch between your request and your letter causes delays.',
           whereToFind: 'The letterhead and signature block of your offer letter.',
@@ -212,7 +212,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
       {
         id: 'work-address',
         label: 'Full U.S. work address',
-        helper: 'Street, city, state, and ZIP — the site where you will actually work.',
+        helper: 'Street, city, state, and ZIP code of the site where you will actually work.',
         type: 'textarea',
         required: true,
         necessity: 'core',
@@ -232,7 +232,7 @@ export const CPT_WORKSHEET_SECTIONS: GuidedSection[] = [
           whyNeeded:
             'Training is authorized for a specific location. A P.O. box, a city name alone, or an office nickname is not sufficient.',
           whereToFind:
-            'Your offer letter, or ask your recruiter directly. If you will work remotely, ask which address should be listed — that answer is not obvious.',
+            'Your offer letter, or ask your recruiter directly. If you will work remotely, ask which address should be listed, because the answer isn’t obvious.',
           authorityConfirmation:
             'If your internship is remote or hybrid, ask Cornell which address they expect before you submit.',
         },

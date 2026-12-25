@@ -45,6 +45,8 @@ export const EMPTY_CPT: CptWorkflowState = {
   offerLetter: EMPTY_OFFER_LETTER,
   worksheet: {},
   reviewedRequirements: false,
+  placementAgreementSigned: false,
+  request: 'preparing',
   flaggedForAdviser: [],
 };
 
