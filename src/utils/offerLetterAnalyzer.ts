@@ -54,7 +54,7 @@ const DUTY_MARKERS =
   /\b(?:responsibilit(?:y|ies)|duties|scope of work|you will (?:be responsible|work on|support|help|build|develop|assist|conduct|analyze|design|perform)|your (?:role|work) will include|job description|day[- ]to[- ]day|key tasks|primary tasks|projects? include)\b/i;
 
 const SECTION_HEADINGS =
-  /^\s*(?:responsibilities|duties|role|position details|the role|what you.ll do|scope of work|about the role)\s*:?\s*$/gim;
+  /^\s*(?:(?:your |key )?responsibilities|duties|the role|what you.ll do|scope of work|about the role)\s*:?\s*$/gim;
 
 interface RuleOutcome {
   status: CheckStatus;
