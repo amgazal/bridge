@@ -14,6 +14,7 @@ describe('the built-in letter checker', () => {
       'employer-address',
     ]);
     expect(result.score).toBe(86);
+    expect(result.checks.find((item) => item.id === 'duties')?.evidence).toMatch(/^Responsibilities/);
   });
 
   it.each([
