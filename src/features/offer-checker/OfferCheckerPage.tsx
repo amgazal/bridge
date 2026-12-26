@@ -133,7 +133,7 @@ export function OfferCheckerPage() {
               <p id="letter-privacy" className="small muted">
                 {useClaude
                   ? 'The letter’s text is sent to Anthropic, which makes Claude. ID numbers are removed first, and your profile isn’t included.'
-                  : 'Your letter stays in this browser and simple rules check it. Claude is better with unusual wording, but the letter has to be sent to it.'}{' '}
+                  : 'Your letter stays in this browser and simple rules check it. Claude may cope better with unusual wording, but the letter has to be sent to it.'}{' '}
                 <Link to="/privacy">How your information is handled</Link>
               </p>
             </div>

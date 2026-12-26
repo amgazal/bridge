@@ -24,7 +24,7 @@ What went wrong was ordinary: an end date for health insurance read as the last 
 
 - When a rule isn't sure, it now says so instead of guessing yes.
 - The page tells students to check that the quote under each "present" really says it.
-- Students can still ask Claude to read the letter. They're told it's better with unusual wording and that the letter has to be sent.
+- Students can still ask Claude to read the letter. They're told it may cope better with unusual wording and that the letter has to be sent.
 
 ## What this can't say
 
