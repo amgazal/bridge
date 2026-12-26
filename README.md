@@ -1,9 +1,12 @@
 # Bridge
 
-Bridge walks international students through the steps for working in the U.S.: what to prepare, who decides, and what to do next. It's written for F-1 students at Cornell.
+**From "What am I supposed to do?" to "Done."** Getting an internship offer as an international student is exciting, and then the paperwork starts. Bridge shows the whole process in order: what to prepare, who decides, and what to do next. It's written for F-1 students at Cornell.
 
-**Live:** https://bridge-navigator.netlify.app/ (choose **Try the demo** to look around without typing)
-**Video:** https://vimeo.com/1220349547, made for the Stellic Pathfinders challenge
+**[Open Bridge](https://bridge-navigator.netlify.app/)** and choose **Try the demo** to look around without typing. There's also a [short video](https://vimeo.com/1220349547).
+
+![Bridge's front page, with an example of what a student sees after checking an offer letter](docs/home.png)
+
+I made Bridge for the Stellic Pathfinders hackathon challenge. It grew out of how overwhelming routine forms can feel when the whole system is new to you.
 
 Bridge helps you prepare. Your university or international student adviser makes the official determination.
 
