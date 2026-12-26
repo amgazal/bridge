@@ -49,3 +49,6 @@
     padding-top: var(--s-4);
   }
 }
+.summary p {
+  overflow-wrap: anywhere;
+}

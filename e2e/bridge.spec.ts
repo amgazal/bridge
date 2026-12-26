@@ -30,6 +30,11 @@ test('every page works under the live security policy and meets WCAG AAA contras
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, path).toBeLessThanOrEqual(0);
+    // 320 px is a 1280 px window zoomed to 400% (WCAG 1.4.10).
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 700 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at 320`).toBeLessThanOrEqual(320);
+    await page.setViewportSize(size);
   }
   expect(problems).toEqual([]);
 });

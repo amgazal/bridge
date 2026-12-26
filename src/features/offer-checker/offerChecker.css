@@ -179,7 +179,7 @@
   border-radius: 50%;
   border: 3px solid var(--c-surface-sunken);
   border-top-color: var(--c-brand);
-  animation: analyzing-spin 0.9s linear infinite;
+  animation: analyzing-spin 1.6s linear infinite;
 }
 
 @keyframes analyzing-spin {
@@ -222,7 +222,6 @@
   height: 9px;
   border-radius: var(--r-pill);
   background: var(--c-surface-sunken);
-  animation: analyzing-pulse 1.4s ease-in-out infinite;
 }
 
 .analyzing__bar--title {
@@ -232,16 +231,6 @@
 .analyzing__bar--body {
   width: 82%;
   animation-delay: 0.15s;
-}
-
-@keyframes analyzing-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -26,6 +26,7 @@ export function PrivacyPage() {
             Anthropic handles it under{' '}
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer noopener">
               its own policies
+              <span className="visually-hidden"> (opens in a new tab)</span>
             </a>
             .
           </p>

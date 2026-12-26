@@ -13,6 +13,7 @@ import { applyByDate } from '../workflows/cpt/timing';
 const External = ({ href, children }: { href: string; children: string }) => (
   <a href={href} target="_blank" rel="noreferrer noopener">
     {children}
+    <span className="visually-hidden"> (opens in a new tab)</span>
   </a>
 );
 

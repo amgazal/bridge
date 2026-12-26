@@ -17,6 +17,7 @@ export function RulesNotice() {
             <li key={link.url}>
               <a href={link.url} target="_blank" rel="noreferrer noopener">
                 {link.label}
+                <span className="visually-hidden"> (opens in a new tab)</span>
               </a>
             </li>
           ))}
