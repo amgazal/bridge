@@ -41,7 +41,7 @@ letter -> ID numbers removed in the browser -> Netlify function -> Claude
        <- quotes checked against the letter  <- structured findings
 ```
 
-- Students can turn Claude off. The letter then stays in the browser and a rule-based checker reads it.
+- Claude is off until the student turns it on. Until then the letter stays in the browser and a rule-based checker reads it. [How well that checker does](docs/CHECKER.md)
 - The same checker takes over if Claude is slow, unavailable or returns something unusable.
 - A finding only counts as present if its quote is really in the letter. The score is worked out from the findings, not taken from the model.
 - The function accepts requests from Bridge's own pages only, limits their size, and is limited to 8 requests a minute for each visitor.

@@ -46,8 +46,12 @@ export function DocumentChecker({ analysis, definitions }: DocumentCheckerProps)
           <p className="readiness__summary">{analysis.summary ?? BAND_SUMMARY[analysis.band]}</p>
           {analysis.fallbackReason ? (
             <p className="readiness__fallback">
-              {analysis.fallbackReason} Bridge checked your letter with its own rules instead, which can
-              miss unusual wording.
+              {analysis.fallbackReason} Bridge checked your letter with its own rules instead.
+            </p>
+          ) : null}
+          {analysis.source === 'local' ? (
+            <p className="readiness__fallback">
+              Simple rules can misread a letter. Under each “present”, check that the quote really says it.
             </p>
           ) : null}
           <div className="readiness__counts">

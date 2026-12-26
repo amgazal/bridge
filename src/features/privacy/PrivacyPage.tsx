@@ -17,9 +17,13 @@ export function PrivacyPage() {
             every page.
           </p>
 
-          <h2>When you use Claude to read your letter</h2>
+          <h2>If you ask Claude to read your letter</h2>
           <p>
-            The text of the letter goes to Bridge’s server, which passes it to Anthropic, the company
+            This is off unless you turn it on. Until then, Bridge checks the letter inside your
+            browser and sends nothing.
+          </p>
+          <p>
+            When it’s on, the text of the letter goes to Bridge’s server, which passes it to Anthropic, the company
             that makes Claude. Your profile and answers aren’t included. Before the letter is sent,
             your browser removes Social Security numbers, SEVIS IDs, A-numbers, and passport numbers
             and birth dates that are labeled as such. Bridge’s server doesn’t save the letter.
@@ -30,11 +34,6 @@ export function PrivacyPage() {
             </a>
             .
           </p>
-          <p>
-            You can turn this off on the offer letter page. Bridge then checks the letter inside your
-            browser and sends nothing.
-          </p>
-
           <h2>What Bridge never asks for</h2>
           <p>
             Your passport number, Social Security number, SEVIS ID, or any password. If a page that

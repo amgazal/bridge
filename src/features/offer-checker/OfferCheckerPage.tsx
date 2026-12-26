@@ -26,7 +26,8 @@ export function OfferCheckerPage() {
   const [usedDemo, setUsedDemo] = useState(state.cpt.offerLetter.usedDemoLetter);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const [useClaude, setUseClaude] = useState(true);
+  // Off until the student chooses it, because an offer letter is private.
+  const [useClaude, setUseClaude] = useState(false);
 
   const saved = state.cpt.offerLetter;
   // Compared on every render, so editing the internship updates it.
@@ -132,7 +133,7 @@ export function OfferCheckerPage() {
               <p id="letter-privacy" className="small muted">
                 {useClaude
                   ? 'The letter’s text is sent to Anthropic, which makes Claude. ID numbers are removed first, and your profile isn’t included.'
-                  : 'Your letter stays in this browser. Simple rules check it, which can miss unusual wording.'}{' '}
+                  : 'Your letter stays in this browser and simple rules check it. Claude is better with unusual wording, but the letter has to be sent to it.'}{' '}
                 <Link to="/privacy">How your information is handled</Link>
               </p>
             </div>
